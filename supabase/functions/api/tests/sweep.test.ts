@@ -30,11 +30,22 @@ const Public = [
   "GET /public/hospitals/{slug}/form", "GET /public/hospitals/{slug}/availability", "POST /public/hospitals/{slug}/bookings",
   // Doctor pages (2026-11-08): published profiles only.
   "GET /public/doctors/{slug}", "GET /public/doctors/{slug}/photo",
+  // Clinic records (2026-12-09): the OAuth callbacks a clinic manager's browser lands on (single-use state, PKCE).
+  "GET /public/oauth/supabase", "GET /public/oauth/google",
 ];
 
 /** The approved access rule of every other endpoint: the same table as the .NET API, plus the scheduler's endpoint. */
 const Expected: Record<string, string> = {
   "GET /admin/audit": "signin",
+  "GET /admin/clinics": "ViewReports",
+  "POST /admin/clinics": "ClinicsManage",
+  "PATCH /admin/clinics/{id}": "ClinicsManage",
+  "DELETE /admin/clinics/{id}": "ClinicsManage",
+  "POST /admin/clinics/{id}/connect/supabase": "ClinicsManage",
+  "POST /admin/clinics/{id}/connect/google": "ClinicsManage",
+  "GET /admin/clinics/{id}/supabase/organizations": "ClinicsManage",
+  "POST /admin/clinics/{id}/supabase/project": "ClinicsManage",
+  "POST /admin/clinics/{id}/check": "ClinicsManage",
   "GET /admin/doctors": "ViewReports",
   "POST /admin/doctors": "DoctorProfilesManage",
   "PATCH /admin/doctors/{id}": "DoctorProfilesManage",
@@ -103,7 +114,7 @@ const auditCount = async () => (await ownerSql<{ n: number }[]>`SELECT count(*):
 test("Acceptance 25: every endpoint declares who may call it; only the reviewed public ones are open", async () => {
   await TestApi.create();
   const eps = endpoints();
-  assertEquals(eps.length, 71);
+  assertEquals(eps.length, 82);
   for (const e of eps) {
     const isPublic = Public.includes(key(e));
     assert(isPublic || e.rule !== "anonymous", `${key(e)} has no access rule`);
@@ -125,7 +136,7 @@ test("Acceptance 2: without signing in, every non-public endpoint answers 401 an
     assertEquals(r.status, 401, `${key(e)} answered ${r.status} without a session`);
     n++;
   }
-  assertEquals(n, 59);
+  assertEquals(n, 68);
   // The scheduler's endpoint wants its own secret.
   assertEquals((await call(anon, endpoints().find((e) => e.rule === "jobs")!)).status, 403);
   assertEquals(await auditCount(), before);

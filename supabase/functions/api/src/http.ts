@@ -6,6 +6,8 @@ import { has, isCompanyPermission, type Permission, type Principal } from "./per
 
 export interface AppDeps extends Deps {
   email: EmailSender;
+  /** Outgoing HTTP (Supabase Management API, Google). Tests pass a fake; production uses the global fetch. */
+  http?: typeof fetch;
 }
 
 export type Env = { Variables: { principal: Principal | null; deps: AppDeps; ip: string } };

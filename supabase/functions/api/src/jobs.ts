@@ -154,8 +154,17 @@ Check the "Backups" run in GitHub Actions and follow docs/backup-restore.md.`,
   });
 }
 
-/** One scheduler tick: no-show; cleanup and alerts if an hour has passed; retention if due. A failed job never stops the others. */
-export async function tick(db: Db, email: EmailSender, alertEmail: string, now: Date): Promise<Record<string, number | string>> {
+/**
+ * One scheduler tick: no-show; cleanup and alerts if an hour has passed; retention if due; then any extra jobs (the
+ * clinic checks). A failed job never stops the others.
+ */
+export async function tick(
+  db: Db,
+  email: EmailSender,
+  alertEmail: string,
+  now: Date,
+  extra: Record<string, () => Promise<number>> = {},
+): Promise<Record<string, number | string>> {
   const out: Record<string, number | string> = {};
   const run = async (name: string, job: () => Promise<number>) => {
     try {
@@ -172,5 +181,6 @@ export async function tick(db: Db, email: EmailSender, alertEmail: string, now: 
     await run("opsAlert", () => opsAlert(db, email, alertEmail, now));
   }
   if (await retentionDue(db, now)) await run("retention", () => retention(db, now));
+  for (const [name, job] of Object.entries(extra)) await run(name, job);
   return out;
 }

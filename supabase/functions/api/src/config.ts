@@ -28,6 +28,20 @@ export interface Config {
   scanRatePerIp: number;
   /** The owner's address for server alerts (failed or missing backups). Empty: alerts are only logged. */
   alertEmail: string;
+  /**
+   * Clinic records (2026-12-09): each clinic's own free Supabase project and Google Drive. The OAuth apps are the
+   * company's; without them the clinic connection buttons say "not set up". apiPublicUrl is where the OAuth callbacks are.
+   */
+  apiPublicUrl: string;
+  supabaseOauth: OAuthClient | null;
+  googleOauth: OAuthClient | null;
+  /** HKDF-derived AES-256 key (from TOTP_ENC_KEY, own label) for the clinics' OAuth tokens and database passwords. */
+  clinicSecretsKey: Uint8Array;
+}
+
+export interface OAuthClient {
+  clientId: string;
+  clientSecret: string;
 }
 
 export type Env = Record<string, string | undefined>;
@@ -55,6 +69,18 @@ async function deriveKey(raw: string | undefined, info: string, name: string, er
     256,
   );
   return new Uint8Array(bits);
+}
+
+/** Both halves or neither: one without the other is a mistake worth refusing to start for. */
+function oauthClient(env: Env, prefix: string, errors: string[]): OAuthClient | null {
+  const id = (env[prefix + "_CLIENT_ID"] ?? "").trim();
+  const secret = (env[prefix + "_CLIENT_SECRET"] ?? "").trim();
+  if (!id && !secret) return null;
+  if (!id || !secret) {
+    errors.push(`${prefix}_CLIENT_ID and ${prefix}_CLIENT_SECRET (set both or neither)`);
+    return null;
+  }
+  return { clientId: id, clientSecret: secret };
 }
 
 export async function loadConfig(env: Env): Promise<Config> {
@@ -93,7 +119,12 @@ export async function loadConfig(env: Env): Promise<Config> {
     bookingRatePerHospital: int("BOOKING_RATE_PER_HOSPITAL_PER_MIN", 120),
     scanRatePerIp: int("SCAN_RATE_PER_IP_PER_MIN", 60),
     alertEmail: opt("ALERT_EMAIL", ""),
+    apiPublicUrl: opt("API_PUBLIC_URL", "").replace(/\/+$/, ""),
+    supabaseOauth: oauthClient(env, "SUPABASE_OAUTH", errors),
+    googleOauth: oauthClient(env, "GOOGLE_OAUTH", errors),
+    clinicSecretsKey: await deriveKey(env.TOTP_ENC_KEY, "medlink/clinic-secrets/v1", "TOTP_ENC_KEY", []),
   };
+  if (config.apiPublicUrl && !/^https?:\/\/[^/]+$/.test(config.apiPublicUrl)) errors.push("API_PUBLIC_URL (an origin, e.g. https://api.medlink.website)");
   if (config.alertEmail && (!config.alertEmail.includes("@") || config.alertEmail.length > 254)) errors.push("ALERT_EMAIL");
   if (config.proxySecret && config.proxySecret.length < 32) errors.push("PROXY_SECRET (at least 32 characters)");
   if (config.jobsSecret && config.jobsSecret.length < 32) errors.push("JOBS_SECRET (at least 32 characters)");

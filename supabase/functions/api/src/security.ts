@@ -77,6 +77,7 @@ export const Ids = {
   device: () => "dev_" + ulid(),
   attendance: () => "att_" + ulid(),
   doctor: () => "doc_" + ulid(),
+  clinic: () => "cln_" + ulid(),
 };
 
 // ---------------------------------------------------------------- passwords

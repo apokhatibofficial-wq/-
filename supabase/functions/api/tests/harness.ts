@@ -66,6 +66,10 @@ export interface ApiOptions {
   scanRate?: number;
   bookingRate?: number;
   now?: () => Date;
+  /** false: the clinic OAuth apps are not set up. */
+  oauth?: boolean;
+  /** Outgoing HTTP for the clinic integrations (a fake). */
+  http?: typeof fetch;
 }
 
 export async function testConfig(o: ApiOptions = {}): Promise<Config> {
@@ -88,6 +92,10 @@ export async function testConfig(o: ApiOptions = {}): Promise<Config> {
     bookingRatePerHospital: o.bookingRate ?? rate,
     scanRatePerIp: o.scanRate ?? 10_000,
     alertEmail: "",
+    apiPublicUrl: "https://api.medlink.website",
+    supabaseOauth: o.oauth === false ? null : { clientId: "test-supabase-client", clientSecret: secret() },
+    googleOauth: o.oauth === false ? null : { clientId: "test-google-client.apps.googleusercontent.com", clientSecret: secret() },
+    clinicSecretsKey: await key("medlink/clinic-secrets/v1"),
   };
 }
 
@@ -163,13 +171,13 @@ export class TestApi {
   readonly deps: AppDeps;
   private readonly app: ReturnType<typeof buildApp>;
 
-  private constructor(config: Config, now: () => Date) {
-    this.deps = { config, db: new Db(appSql), email: this.email, now };
+  private constructor(config: Config, now: () => Date, http?: typeof fetch) {
+    this.deps = { config, db: new Db(appSql), email: this.email, now, http };
     this.app = buildApp(this.deps);
   }
 
   static async create(o: ApiOptions = {}): Promise<TestApi> {
-    return new TestApi(await testConfig(o), o.now ?? (() => new Date()));
+    return new TestApi(await testConfig(o), o.now ?? (() => new Date()), o.http);
   }
 
   fetch(path: string, init: RequestInit): Promise<Response> {

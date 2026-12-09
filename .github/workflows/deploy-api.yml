@@ -5,6 +5,9 @@
 #   SUPABASE_PROJECT_REF   the project's reference (Project settings › General)
 #   SUPABASE_DB_URL        the "Session pooler" connection string, with the database password in it
 #   EMAIL_API_KEY          Resend API key (optional at first: sign-in links are then not emailed)
+#   SUPABASE_OAUTH_CLIENT_ID / SUPABASE_OAUTH_CLIENT_SECRET   the company's Supabase OAuth app (clinic servers;
+#                          optional: without them the Clinics tab says the connection is not set up; docs/clinic-setup.md)
+#   GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET       the company's Google OAuth client (clinic Drives; same)
 #   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID  (already there for the sites; the token also needs
 #                          "Workers Scripts: Edit" and "Workers Routes: Edit" for api.<domain>)
 # The server-side secrets (session and TOTP keys, the API's database password, the proxy and scheduler secrets) are
@@ -42,6 +45,10 @@ jobs:
       REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       EMAIL_API_KEY: ${{ secrets.EMAIL_API_KEY }}
+      SUPABASE_OAUTH_CLIENT_ID: ${{ secrets.SUPABASE_OAUTH_CLIENT_ID }}
+      SUPABASE_OAUTH_CLIENT_SECRET: ${{ secrets.SUPABASE_OAUTH_CLIENT_SECRET }}
+      GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.GOOGLE_OAUTH_CLIENT_ID }}
+      GOOGLE_OAUTH_CLIENT_SECRET: ${{ secrets.GOOGLE_OAUTH_CLIENT_SECRET }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
@@ -143,8 +150,19 @@ jobs:
             echo "COOKIE_SECURE=true"
             [ -z "$EMAIL_API_KEY" ] || echo "EMAIL_API_KEY=$EMAIL_API_KEY"
             [ -z "$ALERT_EMAIL" ] || echo "ALERT_EMAIL=$ALERT_EMAIL"
+            echo "API_PUBLIC_URL=https://api.$DOMAIN"
+            for k in SUPABASE_OAUTH_CLIENT_ID SUPABASE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET; do
+              [ -z "${!k}" ] || echo "$k=${!k}"
+            done
           } > "$RUNNER_TEMP/function.env"
           [ -n "$EMAIL_API_KEY" ] || echo "::warning::The EMAIL_API_KEY secret is empty or missing: invitations and reset links will not be emailed."
+          for p in SUPABASE_OAUTH GOOGLE_OAUTH; do
+            id=${p}_CLIENT_ID; sec=${p}_CLIENT_SECRET
+            if { [ -n "${!id}" ] && [ -z "${!sec}" ]; } || { [ -z "${!id}" ] && [ -n "${!sec}" ]; }; then
+              echo "::error::Set both $id and $sec, or neither (the API refuses to start with only one)."; exit 1
+            fi
+            [ -n "${!id}" ] || echo "::notice::$id is not set: clinics cannot connect yet (docs/clinic-setup.md)."
+          done
           $SUPABASE secrets set --project-ref "$REF" --env-file "$RUNNER_TEMP/function.env" >/dev/null
           rm -f "$RUNNER_TEMP/function.env"
           $SUPABASE functions deploy api --project-ref "$REF" --no-verify-jwt --use-api

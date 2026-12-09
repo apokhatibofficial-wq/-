@@ -1,6 +1,6 @@
 # MEDLINK Clinic Records: Architecture Plan (Draft)
 
-Status: draft for the owner's review. Nothing is built yet.
+Status: phase 1 built (docs/clinic-setup.md); phases 2–6 to come.
 Date: 2026-12-09
 
 ## Owner decisions so far
@@ -14,6 +14,9 @@ Date: 2026-12-09
 | Record contents, first release | Visits, diagnosis and prescriptions; history, allergies and chronic medicines; labs and imaging; internal appointments and invoices |
 | Patient access | A patient account that shows the whole record |
 | Current booking system | Stays running as it is |
+| Who sets up a new clinic | A company employee together with the clinic's manager; the manager approves on their own device |
+| Patient sign-in | A QR card the clinic hands out (one-time activation), then the patient's own password |
+| Where to start | Phase 1 (connecting a clinic to its own server and Drive) |
 
 ## Facts this plan rests on (checked 2026-12-09)
 - **Supabase Free plan:**
