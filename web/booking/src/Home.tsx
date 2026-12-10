@@ -21,14 +21,18 @@ const H = {
     heroTitle: 'منصة رقمية متكاملة للمستشفيات والعيادات والأطباء',
     heroBody: 'مواعيد بلا انتظار، وملف طبي كامل لكل مريض، وحضور رقمي احترافي للطبيب. كل ذلك في منصة واحدة.',
     heroCta: 'اطلب عرضًا تجريبيًا', heroSecondary: 'تعرّف على الخدمات',
+    nav: { services: 'الخدمات', why: 'لماذا نحن', contact: 'تواصل معنا' },
+    chips: ['حجز إلكتروني وتذكرة QR', 'ملف طبي كامل لكل مريض', 'صفحة احترافية لكل طبيب'],
+    heroAlt: 'طبيبة تراجع ملفات المرضى على جهاز لوحي',
+    teamAlt: 'طبيبان يراجعان سجلات طبية على جهاز لوحي',
     servicesTitle: 'خدماتنا',
     soon: 'قريبًا',
     services: {
-      booking: { name: 'نظام حجز المواعيد', body: 'يحجز المريض موعده من هاتفه عبر رابط المستشفى، ويستلم تذكرة QR. الاستقبال يسجّل الحضور بمسح التذكرة، والطبيب يرى قائمة مرضاه مباشرة.', points: ['حجز إلكتروني بلا تطبيق', 'تذكرة QR وتسجيل حضور فوري', 'لوحات للإدارة والاستقبال والطبيب', 'برنامج Windows للاستقبال'] },
-      records: { name: 'Patient Medical CV System', body: 'ملف طبي كامل لكل مريض: الزيارات والتشخيص والوصفات والتاريخ المرضي والحساسية والتحاليل وصور الأشعة. يرجع إليه الطبيب بعد سنوات.', points: ['بيانات كل عيادة على سيرفرها الخاص', 'تحاليل وصور أشعة محفوظة في Google Drive العيادة', 'عدة أطباء في العيادة الواحدة', 'بطاقة QR للمريض'] },
-      profile: { name: 'Digital Profile للطبيب', body: 'صفحة شخصية احترافية للطبيب برابط خاص: صورته واختصاصه ونبذة عنه، وزر اتصال، وروابط التواصل والموقع على الخريطة.', points: ['رابط خاص \u2066medlink.website/dr/…\u2069', 'شارة التوثيق', 'كل روابط التواصل في مكان واحد', 'مناسبة للمشاركة وبطاقات الزيارة'] },
-      pharmacy: { name: 'الصيدليات المناوبة', body: 'دليل محدّث للصيدليات المناوبة، يجد فيه المريض أقرب صيدلية مفتوحة الآن.', points: [] as string[] },
-    } as Record<ServiceId, { name: string; body: string; points: string[] }>,
+      booking: { alt: 'مريض يحجز موعدًا من هاتفه', name: 'نظام حجز المواعيد', body: 'يحجز المريض موعده من هاتفه عبر رابط المستشفى، ويستلم تذكرة QR. الاستقبال يسجّل الحضور بمسح التذكرة، والطبيب يرى قائمة مرضاه مباشرة.', points: ['حجز إلكتروني بلا تطبيق', 'تذكرة QR وتسجيل حضور فوري', 'لوحات للإدارة والاستقبال والطبيب', 'برنامج Windows للاستقبال'] },
+      records: { alt: 'طبيب يراجع صورة أشعة في عيادته', name: 'Patient Medical CV System', body: 'ملف طبي كامل لكل مريض: الزيارات والتشخيص والوصفات والتاريخ المرضي والحساسية والتحاليل وصور الأشعة. يرجع إليه الطبيب بعد سنوات.', points: ['بيانات كل عيادة على سيرفرها الخاص', 'تحاليل وصور أشعة محفوظة في Google Drive العيادة', 'عدة أطباء في العيادة الواحدة', 'بطاقة QR للمريض'] },
+      profile: { alt: 'طبيب مبتسم يحمل ملفًا', name: 'Digital Profile للطبيب', body: 'صفحة شخصية احترافية للطبيب برابط خاص: صورته واختصاصه ونبذة عنه، وزر اتصال، وروابط التواصل والموقع على الخريطة.', points: ['رابط خاص \u2066medlink.website/dr/…\u2069', 'شارة التوثيق', 'كل روابط التواصل في مكان واحد', 'مناسبة للمشاركة وبطاقات الزيارة'] },
+      pharmacy: { alt: 'صيدلانية تساعد مريضًا في صيدلية', name: 'الصيدليات المناوبة', body: 'دليل محدّث للصيدليات المناوبة، يجد فيه المريض أقرب صيدلية مفتوحة الآن.', points: [] as string[] },
+    } as Record<ServiceId, { alt: string; name: string; body: string; points: string[] }>,
     whyTitle: 'لماذا MEDLINK',
     why: [
       ['بياناتك في حساباتك', 'ملفات المرضى في سيرفر العيادة وGoogle Drive الخاص بها، ولا تختلط بيانات عيادة بأخرى.'],
@@ -59,14 +63,18 @@ const H = {
     heroTitle: 'One digital platform for hospitals, clinics and doctors',
     heroBody: 'Appointments without the wait, a complete medical record for every patient, and a professional online presence for every doctor, all in one platform.',
     heroCta: 'Request a demo', heroSecondary: 'Explore our services',
+    nav: { services: 'Services', why: 'Why us', contact: 'Contact' },
+    chips: ['Online booking with QR tickets', 'A full record for every patient', 'A professional page for every doctor'],
+    heroAlt: 'A doctor reviewing patient records on a tablet',
+    teamAlt: 'Two doctors reviewing medical records on a tablet',
     servicesTitle: 'Our services',
     soon: 'Coming soon',
     services: {
-      booking: { name: 'Appointment booking', body: 'Patients book from their phone through the hospital’s link and get a QR ticket. Reception checks them in by scanning it, and doctors see their patient list live.', points: ['Online booking, no app to install', 'QR ticket and instant check-in', 'Dashboards for admins, reception and doctors', 'Windows app for reception'] },
-      records: { name: 'Patient Medical CV System', body: 'A complete record for every patient: visits, diagnoses, prescriptions, history, allergies, lab results and X-ray images, ready for the doctor years later.', points: ['Each clinic’s data on its own server', 'Lab results and images in the clinic’s Google Drive', 'Several doctors per clinic', 'A QR card for the patient'] },
-      profile: { name: 'Doctor Digital Profile', body: 'A professional page for each doctor at their own link: photo, specialty, a short bio, a call button, social links and a map location.', points: ['Personal link medlink.website/dr/…', 'Verified badge', 'All contact links in one place', 'Easy to share and print on business cards'] },
-      pharmacy: { name: 'On-duty pharmacies', body: 'An up-to-date guide to on-duty pharmacies, so patients find the nearest one open now.', points: [] as string[] },
-    } as Record<ServiceId, { name: string; body: string; points: string[] }>,
+      booking: { alt: 'A patient booking an appointment on a phone', name: 'Appointment booking', body: 'Patients book from their phone through the hospital’s link and get a QR ticket. Reception checks them in by scanning it, and doctors see their patient list live.', points: ['Online booking, no app to install', 'QR ticket and instant check-in', 'Dashboards for admins, reception and doctors', 'Windows app for reception'] },
+      records: { alt: 'A doctor reviewing an X-ray in his office', name: 'Patient Medical CV System', body: 'A complete record for every patient: visits, diagnoses, prescriptions, history, allergies, lab results and X-ray images, ready for the doctor years later.', points: ['Each clinic’s data on its own server', 'Lab results and images in the clinic’s Google Drive', 'Several doctors per clinic', 'A QR card for the patient'] },
+      profile: { alt: 'A smiling doctor holding a clipboard', name: 'Doctor Digital Profile', body: 'A professional page for each doctor at their own link: photo, specialty, a short bio, a call button, social links and a map location.', points: ['Personal link medlink.website/dr/…', 'Verified badge', 'All contact links in one place', 'Easy to share and print on business cards'] },
+      pharmacy: { alt: 'A pharmacist helping a customer', name: 'On-duty pharmacies', body: 'An up-to-date guide to on-duty pharmacies, so patients find the nearest one open now.', points: [] as string[] },
+    } as Record<ServiceId, { alt: string; name: string; body: string; points: string[] }>,
     whyTitle: 'Why MEDLINK',
     why: [
       ['Your data, your accounts', 'Patient records live on the clinic’s own server and Google Drive. One clinic’s data never mixes with another’s.'],
@@ -101,6 +109,18 @@ function Icon({ id }: { id: ServiceId }) {
   if (id === 'records') return <svg {...p}><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z" /><path d="M14 2.5v5h5M12 11v6M9 14h6" /></svg>;
   if (id === 'profile') return <svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /><path d="m15.5 3.5 1.2 1.2 2.3-2.3" /></svg>;
   return <svg {...p}><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 10.5v7M8.5 14h7" /></svg>;
+}
+
+function Check() {
+  return <svg className="hm-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+}
+
+function WhyIcon({ i }: { i: number }) {
+  const p = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  if (i === 0) return <svg {...p}><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" /></svg>;
+  if (i === 1) return <svg {...p}><path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.4 7.5 10 4.3-1.6 7.5-5.4 7.5-10v-6z" /><path d="m8.5 12 2.5 2.5 4.5-5" /></svg>;
+  if (i === 2) return <svg {...p}><circle cx="12" cy="12" r="9.5" /><path d="M2.5 12h19M12 2.5c2.6 2.8 3.9 6 3.9 9.5s-1.3 6.7-3.9 9.5c-2.6-2.8-3.9-6-3.9-9.5s1.3-6.7 3.9-9.5z" /></svg>;
+  return <svg {...p}><path d="M4 13.5V12a8 8 0 0 1 16 0v1.5" /><rect x="3" y="13" width="4.5" height="6.5" rx="1.5" /><rect x="16.5" y="13" width="4.5" height="6.5" rx="1.5" /><path d="M19 19.5c0 1.4-1.6 2-4 2h-2" /></svg>;
 }
 
 type Form = { name: string; organization: string; phone: string; email: string; service: string; message: string; website: string };
@@ -141,6 +161,11 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
       <header className="hm-head">
         <div className="hm-wrap hm-head-in">
           <a href="/" aria-label="MEDLINK"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
+          <nav className="hm-nav" aria-label={t.servicesTitle}>
+            <a href="#services">{t.nav.services}</a>
+            <a href="#why">{t.nav.why}</a>
+            <a href="#contact">{t.nav.contact}</a>
+          </nav>
           <div className="langs" role="group" aria-label="Language">
             <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => onLang('ar')}>عربي</button>
             <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => onLang('en')}>EN</button>
@@ -150,33 +175,51 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
       <main>
         <section className="hm-hero">
-          <div className="hm-wrap">
-            <p className="hm-tag">{t.tag}</p>
-            <h1>{t.heroTitle}</h1>
-            <p className="hm-lead">{t.heroBody}</p>
-            <div className="hm-actions">
-              <a className="btn btn-primary hm-btn" href="#contact">{t.heroCta}</a>
-              <a className="btn btn-secondary hm-btn" href="#services">{t.heroSecondary}</a>
+          <div className="hm-wrap hm-hero-in">
+            <div className="hm-hero-text">
+              <p className="hm-tag"><span className="hm-dot" aria-hidden="true" />{t.tag}</p>
+              <h1>{t.heroTitle}</h1>
+              <p className="hm-lead">{t.heroBody}</p>
+              <div className="hm-actions">
+                <a className="btn btn-primary hm-btn" href="#contact">{t.heroCta}</a>
+                <a className="btn btn-secondary hm-btn" href="#services">{t.heroSecondary}</a>
+              </div>
+              <ul className="hm-chips">
+                {t.chips.map((c) => <li key={c}><Check />{c}</li>)}
+              </ul>
+            </div>
+            <div className="hm-hero-media">
+              <img src="/assets/home/hero.webp" alt={t.heroAlt} width={1600} height={900} fetchPriority="high" />
+              <div className="hm-float" aria-hidden="true">
+                <span className="hm-float-icon"><Icon id="booking" /></span>
+                <span>{t.services.booking.points[1]}</span>
+              </div>
             </div>
           </div>
         </section>
 
         <section id="services" className="hm-section">
           <div className="hm-wrap">
-            <h2>{t.servicesTitle}</h2>
-            <div className="hm-grid">
-              {ORDER.map((id) => {
+            <div className="hm-head2">
+              <p className="hm-eyebrow">MEDLINK</p>
+              <h2>{t.servicesTitle}</h2>
+            </div>
+            <div className="hm-rows">
+              {ORDER.map((id, i) => {
                 const s = t.services[id];
                 const soon = id === 'pharmacy';
                 return (
-                  <article key={id} className={'hm-card' + (soon ? ' hm-soon' : '')}>
-                    <div className="hm-card-top">
-                      <span className="hm-icon"><Icon id={id} /></span>
+                  <article key={id} className={'hm-row' + (i % 2 ? ' hm-row-alt' : '') + (soon ? ' hm-soon' : '')}>
+                    <div className="hm-row-media">
+                      <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1000} height={id === 'records' ? 563 : 667} loading="lazy" />
                       {soon && <span className="hm-badge">{t.soon}</span>}
                     </div>
-                    <h3 dir={id === 'records' ? 'ltr' : undefined}>{s.name}</h3>
-                    <p>{s.body}</p>
-                    {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}
+                    <div className="hm-row-text">
+                      <span className="hm-icon"><Icon id={id} /></span>
+                      <h3 dir={id === 'records' ? 'ltr' : undefined}>{s.name}</h3>
+                      <p>{s.body}</p>
+                      {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}><Check />{x}</li>)}</ul>}
+                    </div>
                   </article>
                 );
               })}
@@ -184,23 +227,33 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           </div>
         </section>
 
-        <section className="hm-section hm-why">
-          <div className="hm-wrap">
-            <h2>{t.whyTitle}</h2>
-            <div className="hm-why-grid">
-              {t.why.map(([h, b]) => <div key={h} className="hm-why-item"><h3>{h}</h3><p>{b}</p></div>)}
+        <section id="why" className="hm-section hm-why">
+          <div className="hm-wrap hm-why-in">
+            <div className="hm-why-media">
+              <img src="/assets/home/team.webp" alt={t.teamAlt} width={1200} height={800} loading="lazy" />
+            </div>
+            <div>
+              <h2>{t.whyTitle}</h2>
+              <div className="hm-why-grid">
+                {t.why.map(([h, b], i) => (
+                  <div key={h} className="hm-why-item">
+                    <span className="hm-why-icon"><WhyIcon i={i} /></span>
+                    <div><h3>{h}</h3><p>{b}</p></div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        <section id="contact" className="hm-section">
+        <section id="contact" className="hm-section hm-contact-band">
           <div className="hm-wrap hm-contact">
             <div className="hm-contact-side">
               <h2>{t.contactTitle}</h2>
               <p>{t.contactBody}</p>
               <div className="hm-direct">
                 {WHATSAPP && <a className="btn hm-btn hm-wa" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
-                <a className="btn btn-secondary hm-btn" href={`mailto:${EMAIL}`}>{t.email}: <span dir="ltr">{EMAIL}</span></a>
+                <a className="btn hm-btn hm-mail" href={`mailto:${EMAIL}`}>{t.email}: <span dir="ltr">{EMAIL}</span></a>
               </div>
             </div>
 
@@ -244,6 +297,10 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
         <div className="hm-wrap hm-foot-in">
           <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" className="hm-khatib" />
           <a href="/privacy/">{t.privacy}</a>
+          <div className="hm-foot-lang" role="group" aria-label="Language">
+            <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => { onLang('ar'); window.scrollTo(0, 0); }}>العربية</button>
+            <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => { onLang('en'); window.scrollTo(0, 0); }}>English</button>
+          </div>
           <span dir="ltr">{t.footer}</span>
         </div>
       </footer>
