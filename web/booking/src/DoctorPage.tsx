@@ -16,7 +16,7 @@ type Profile = {
 };
 type View = { kind: 'loading' } | { kind: 'ok'; p: Profile } | { kind: 'notFound' } | { kind: 'error' };
 
-const BLUE = '#092faa', SKY = '#22b8f0';
+const SKY = '#2b41c5';
 
 export const doctorSlugFromPath = (path: string): string | null => {
   const m = /^\/dr\/([a-z0-9][a-z0-9-]{1,38}[a-z0-9])\/?$/.exec(path);
@@ -84,8 +84,8 @@ function Profile({ p, onCash }: { p: Profile; onCash: () => void }) {
       <div className="drp-band">
         {p.photo && <img className="drp-photo" src={API + p.photo} alt={p.name} />}
         <svg className="drp-wave" viewBox="0 0 1080 200" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M0 40 C 220 150, 420 150, 620 100 S 960 30, 1080 70 L1080 200 L0 200 Z" fill="#0aa0e8" opacity=".55" />
-          <path d="M0 95 C 250 190, 470 175, 640 120 S 940 60, 1080 110 L1080 200 L0 200 Z" fill="#f4f4f4" />
+          <path d="M0 40 C 220 150, 420 150, 620 100 S 960 30, 1080 70 L1080 200 L0 200 Z" fill="#2b41c5" opacity=".45" />
+          <path d="M0 95 C 250 190, 470 175, 640 120 S 940 60, 1080 110 L1080 200 L0 200 Z" fill="#f3f4f8" />
         </svg>
       </div>
       <main className="drp-body">
@@ -93,7 +93,7 @@ function Profile({ p, onCash }: { p: Profile; onCash: () => void }) {
           <span>{p.name}</span>
           {p.verified && (
             <svg className="drp-check" viewBox="0 0 48 48" role="img" aria-label="موثّق">
-              <circle cx="24" cy="24" r="24" fill="#5fd38d" /><path d="M14 25l7 7 13-14" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="24" cy="24" r="24" fill="#2b41c5" /><path d="M14 25l7 7 13-14" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
         </h1>
@@ -167,8 +167,8 @@ function CashSheet({ code, onClose }: { code: string; onClose: () => void }) {
 
 /** Simple line icons in the design's blue. Brand marks are drawn as plain shapes, not copied logos. */
 function Icon({ kind }: { kind: LinkKind | 'shamcash' }) {
-  const s = { fill: 'none', stroke: BLUE, strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
-  const f = { fill: BLUE };
+  const s = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const f = { fill: 'currentColor' };
   const body = (() => {
     switch (kind) {
       case 'instagram': return <><rect x="3" y="3" width="18" height="18" rx="5" {...s} /><circle cx="12" cy="12" r="4.2" {...s} /><circle cx="17.3" cy="6.7" r="1.2" {...f} /></>;

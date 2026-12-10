@@ -1,0 +1,21 @@
+@import '@fontsource/playfair-display/500.css';
+@import '@fontsource/amiri/700.css';
+
+/* Booking pages (App.tsx, BookingFlow.tsx): MEDLINK identity colours, as on the home page. */
+.bk { --bk-display: 'Playfair Display', Georgia, serif; --bk-display-w: 500; background: #f3f4f8; }
+[dir='rtl'] .bk { --bk-display: 'Amiri', 'Playfair Display', serif; --bk-display-w: 700; }
+.bk-display { font-family: var(--bk-display); font-weight: var(--bk-display-w); }
+
+.bk-head { color: #fff; background: radial-gradient(ellipse 80% 120% at 50% 0%, #24287a 0%, #101038 70%); border-bottom: 3px solid #2b41c5; }
+.bk-head .langs { border-radius: 2px; border-color: rgba(185, 194, 242, .35); background: transparent; }
+.bk-head .langs button { border-radius: 1px; color: #e6e9fb; }
+.bk-head .langs button[aria-pressed='true'] { background: #fff; color: #101038; }
+
+.bk .btn { border-radius: 2px; letter-spacing: .02em; }
+.bk .btn-primary { background: #293892; }
+.bk .btn-primary:hover:not(:disabled) { background: #101038; }
+.bk .btn-secondary { color: #101038; border-color: #101038; }
+.bk .btn-secondary:hover { background: #101038; color: #fff; }
+.bk input:focus, .bk textarea:focus, .bk select:focus { border-color: #2b41c5 !important; box-shadow: 0 0 0 3px rgba(43, 65, 197, .14); }
+
+.bk-foot { border-top: 1px solid #e1e4ee !important; }

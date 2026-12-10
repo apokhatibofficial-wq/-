@@ -17,9 +17,9 @@ const lbl = (o: I18n | Names | undefined | null, l: Lang) => (o ? o[l] || o.ar |
 const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, '');
 
 const sel = (on: boolean) => ({ borderColor: on ? '#2b41c5' : '#dde2f0', background: on ? '#eef1fc' : '#ffffff', color: on ? '#1a2d99' : '#1c2340' });
-const h1: React.CSSProperties = { margin: 0, fontSize: 'clamp(20px,5.5vw,24px)', fontWeight: 600, color: 'var(--ink)' };
+const h1: React.CSSProperties = { margin: 0, fontFamily: 'var(--bk-display)', fontSize: 'clamp(24px,6vw,30px)', fontWeight: 'var(--bk-display-w)' as React.CSSProperties['fontWeight'], lineHeight: 1.35, color: '#101038' };
 const subP: React.CSSProperties = { margin: 0, fontSize: 15, color: 'var(--muted)' };
-const input48: React.CSSProperties = { height: 48, border: '1px solid #c9cfe3', borderRadius: 10, padding: '0 14px', fontSize: 16, color: '#1c2340', outline: 'none' };
+const input48: React.CSSProperties = { height: 48, border: '1px solid #c9cfe3', borderRadius: 3, padding: '0 14px', fontSize: 16, color: '#1c2340', outline: 'none' };
 const errS: React.CSSProperties = { fontSize: 13, color: '#b42318' };
 
 type Props = { lang: Lang; slug: string; hospital: Names; departments: { id: string; name: Names }[] };
@@ -163,8 +163,8 @@ export function BookingFlow({ lang: L, slug, hospital, departments }: Props) {
       </nav>
 
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-        <section style={{ flex: '1 1 520px', minWidth: 0, background: '#fff', border: '1px solid var(--border)', borderRadius: 16, padding: 'clamp(16px,5vw,28px)', display: 'flex', flexDirection: 'column', gap: 22 }}>
-          {banner && <div role="alert" style={{ background: '#fff4e5', border: '1px solid #f3c27a', color: '#7a4300', borderRadius: 10, padding: '12px 14px', fontSize: 14, lineHeight: 1.5 }}>{banner}</div>}
+        <section style={{ flex: '1 1 520px', minWidth: 0, background: '#fff', border: '1px solid var(--border)', borderRadius: 4, padding: 'clamp(16px,5vw,28px)', display: 'flex', flexDirection: 'column', gap: 22 }}>
+          {banner && <div role="alert" style={{ background: '#fff4e5', border: '1px solid #f3c27a', color: '#7a4300', borderRadius: 3, padding: '12px 14px', fontSize: 14, lineHeight: 1.5 }}>{banner}</div>}
 
           {step === 0 && (
             <>
@@ -189,7 +189,7 @@ export function BookingFlow({ lang: L, slug, hospital, departments }: Props) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,200px),1fr))', gap: 10 }} role="radiogroup">
                 {departments.map(d => (
                   <button key={d.id} type="button" role="radio" aria-checked={dept === d.id} onClick={() => { setDept(d.id); setDate(null); setSlot(null); setErrors({}); }}
-                    style={{ minHeight: 64, textAlign: 'start', border: '1.5px solid', ...sel(dept === d.id), borderRadius: 12, padding: '14px 16px', fontSize: 16, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                    style={{ minHeight: 64, textAlign: 'start', border: '1.5px solid', ...sel(dept === d.id), borderRadius: 3, padding: '14px 16px', fontSize: 16, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <span>{lbl(d.name, L)}</span><span style={{ fontSize: 18 }}>{dept === d.id ? '✓' : ''}</span>
                   </button>
                 ))}
@@ -220,7 +220,7 @@ export function BookingFlow({ lang: L, slug, hospital, departments }: Props) {
                       const disabled = d.status !== 'open';
                       return (
                         <button key={d.date} type="button" disabled={disabled} aria-pressed={date === d.date} onClick={() => { setDate(d.date); setSlot(null); setErrors({}); }}
-                          style={{ flex: '0 0 78px', minHeight: 92, border: '1.5px solid', ...sel(date === d.date), borderRadius: 12, padding: '10px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
+                          style={{ flex: '0 0 78px', minHeight: 92, border: '1.5px solid', ...sel(date === d.date), borderRadius: 3, padding: '10px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
                           <span style={{ fontSize: 12, fontWeight: 500 }}>{dt.toLocaleDateString(LOCALE[L], { weekday: 'short' })}</span>
                           <span style={{ fontSize: 22, fontWeight: 600 }}>{dt.getDate()}</span>
                           <span style={{ fontSize: 12 }}>{d.status === 'closed' ? t.closed : d.status === 'full' ? t.full : t.slots(d.open)}</span>
@@ -237,7 +237,7 @@ export function BookingFlow({ lang: L, slug, hospital, departments }: Props) {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(80px,1fr))', gap: 8 }}>
                       {dayInfo.slots.map(s => (
                         <button key={s.start} type="button" dir="ltr" aria-pressed={slot?.start === s.start} onClick={() => { setSlot(s); setErrors({}); setBanner(null); }}
-                          style={{ minHeight: 44, border: '1.5px solid', ...sel(slot?.start === s.start), borderRadius: 10, fontSize: 15, fontWeight: 500 }}>{s.time}</button>
+                          style={{ minHeight: 44, border: '1.5px solid', ...sel(slot?.start === s.start), borderRadius: 3, fontSize: 15, fontWeight: 500 }}>{s.time}</button>
                       ))}
                     </div>
                   )}
@@ -250,7 +250,7 @@ export function BookingFlow({ lang: L, slug, hospital, departments }: Props) {
           {step === 4 && (
             <>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><h1 style={h1}>{t.s4Title}</h1><p style={subP}>{t.s4Sub}</p></div>
-              <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--border)', borderRadius: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', border: '1px solid var(--border)', borderRadius: 3 }}>
                 {[
                   { k: t.patient, v: name.trim(), s: 0 },
                   ...(phone.trim() ? [{ k: t.phone, v: normalizePhone(phone), s: 0 }] : []),
@@ -279,7 +279,7 @@ export function BookingFlow({ lang: L, slug, hospital, departments }: Props) {
           </div>
         </section>
 
-        <aside style={{ flex: '1 1 260px', maxWidth: '100%', background: '#fff', border: '1px solid var(--border)', borderRadius: 16, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <aside style={{ flex: '1 1 260px', maxWidth: '100%', background: '#fff', border: '1px solid var(--border)', borderRadius: 4, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--ink)' }}>{t.summary}</div>
           {[{ k: t.patient, ...sv(name.trim()) }, { k: t.department, ...sv(deptName(dept)) }, { k: t.date, ...sv(dateLabel(date)) }, { k: t.time, ...sv(slot?.time ?? '') }].map(r => (
             <div key={r.k} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -353,18 +353,18 @@ function Ticket({ lang: L, c, name, dateLabel, onRestart }: { lang: Lang; c: Con
     x.direction = rtl ? 'rtl' : 'ltr'; x.textAlign = rtl ? 'right' : 'left';
     const X = rtl ? W - 90 : 90;
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#1a2d99'; x.fillRect(0, 0, W, 240);
+    x.fillStyle = '#101038'; x.fillRect(0, 0, W, 240); x.fillStyle = '#2b41c5'; x.fillRect(0, 234, W, 6);
     x.fillStyle = '#ffffff'; x.font = '600 54px ' + F; x.fillText(hospital, X, 120);
-    x.fillStyle = '#d6dcff'; x.font = '400 32px ' + F; x.fillText(t.ticketSub, X, 180);
+    x.fillStyle = '#b9c2f2'; x.font = '400 32px ' + F; x.fillText(t.ticketSub, X, 180);
     const row = (k: string, v: string, y: number) => { x.fillStyle = '#5b6380'; x.font = '400 28px ' + F; x.fillText(k, X, y); x.fillStyle = '#1c2340'; x.font = '600 44px ' + F; x.fillText(v, X, y + 56); };
     row(t.patient, name, 320); row(t.department, dept, 460); row(t.date, dateLabel, 600); row(t.time, c.localTime, 740);
     x.strokeStyle = '#c9cfe3'; x.setLineDash([14, 10]); x.lineWidth = 3; x.beginPath(); x.moveTo(90, 850); x.lineTo(W - 90, 850); x.stroke(); x.setLineDash([]);
     const qr = QRCode.create(c.qr, { errorCorrectionLevel: 'M' });
     const n = qr.modules.size, size = 440, cell = size / n, ox = (W - size) / 2, oy = 900;
-    x.fillStyle = '#0f1a4a';
+    x.fillStyle = '#101038';
     for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (qr.modules.get(r, q)) x.fillRect(ox + q * cell, oy + r * cell, Math.ceil(cell), Math.ceil(cell));
     x.textAlign = 'center'; x.fillStyle = '#5b6380'; x.font = '400 28px ' + F; x.fillText(t.ref, W / 2, 1400);
-    x.direction = 'ltr'; x.fillStyle = '#0f1a4a'; x.font = '700 52px ' + F; x.fillText(c.ref, W / 2, 1462);
+    x.direction = 'ltr'; x.fillStyle = '#101038'; x.font = '700 52px ' + F; x.fillText(c.ref, W / 2, 1462);
     return cv;
   }, [L, c, hospital, dept, name, dateLabel, t]);
 
@@ -380,16 +380,16 @@ function Ticket({ lang: L, c, name, dateLabel, onRestart }: { lang: Lang; c: Con
   };
 
   return (
-    <section style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, padding: 'clamp(16px,5vw,28px)' }}>
+    <section style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 4, padding: 'clamp(16px,5vw,28px)' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, textAlign: 'center' }}>
           <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: '50%', background: '#e7f6ee', color: '#13795b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 26, fontWeight: 700 }}>✓</div>
           <h1 style={h1}>{t.doneTitle}</h1>
         </div>
-        <div style={{ width: '100%', maxWidth: 420, border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden', boxShadow: '0 8px 28px rgba(26,45,153,.10)' }}>
-          <div style={{ background: '#1a2d99', color: '#fff', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <div style={{ width: '100%', maxWidth: 420, border: '1px solid var(--border)', borderRadius: 4, overflow: 'hidden', boxShadow: '0 8px 28px rgba(26,45,153,.10)' }}>
+          <div style={{ background: '#101038', borderBottom: '3px solid #2b41c5', color: '#fff', padding: '18px 22px', display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div style={{ fontSize: 17, fontWeight: 600 }}>{hospital}</div>
-            <div style={{ fontSize: 13, color: '#d6dcff' }}>{t.ticketSub}</div>
+            <div style={{ fontSize: 13, color: '#b9c2f2' }}>{t.ticketSub}</div>
           </div>
           <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -408,7 +408,7 @@ function Ticket({ lang: L, c, name, dateLabel, onRestart }: { lang: Lang; c: Con
             </div>
           </div>
         </div>
-        <div role="note" style={{ width: '100%', maxWidth: 420, background: '#fff8e6', border: '1px solid #f0d48a', color: '#6b4a00', borderRadius: 10, padding: '12px 14px', fontSize: 14, lineHeight: 1.5 }}>{t.saveWarn}</div>
+        <div role="note" style={{ width: '100%', maxWidth: 420, background: '#fff8e6', border: '1px solid #f0d48a', color: '#6b4a00', borderRadius: 3, padding: '12px 14px', fontSize: 14, lineHeight: 1.5 }}>{t.saveWarn}</div>
         <div style={{ width: '100%', maxWidth: 420, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-primary" style={{ flex: '1 1 160px', height: 48, fontSize: 15 }} onClick={saveImage}>{t.save}</button>
           <button type="button" className="btn btn-secondary" style={{ flex: '1 1 120px', height: 48, fontSize: 15 }} onClick={printTicket}>{t.print}</button>

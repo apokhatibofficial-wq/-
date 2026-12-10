@@ -3,6 +3,7 @@ import { LangPill } from '@medlink/shared/LangPill';
 import { loadLang, saveLang, type Lang } from '@medlink/shared/text';
 import { B, slugFromPath } from './text';
 import { BookingFlow } from './BookingFlow';
+import './book.css';
 
 type Names = { ar: string; en: string | null; tr: string | null };
 type Info = { state: 'active'; slug: string; name: Names; acceptingBookings: boolean; departments: { id: string; name: Names }[] };
@@ -46,15 +47,15 @@ export function App() {
   const hospitalName = view.kind === 'ok' ? nameIn(view.info.name, lang) : 'MEDLINK';
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--page)' }}>
-      <header style={{ background: '#fff', borderBottom: '1px solid var(--border)' }}>
-        <div style={{ maxWidth: 1040, margin: '0 auto', padding: '12px clamp(14px,4vw,20px)', display: 'flex', alignItems: 'center', gap: 'clamp(10px,3vw,14px)' }}>
+    <div className="bk" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <header className="bk-head">
+        <div style={{ maxWidth: 1040, margin: '0 auto', padding: 'clamp(16px,4vw,26px) clamp(14px,4vw,20px)', display: 'flex', alignItems: 'center', gap: 'clamp(10px,3vw,14px)' }}>
           {view.kind === 'ok' && (
-            <div aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, background: '#eef1fc', border: '1px dashed #9aa6d8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#5b6380', textAlign: 'center', lineHeight: 1.1, flexShrink: 0 }}>{t.logoSlot}</div>
+            <div aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 2, background: 'rgba(255,255,255,.06)', border: '1px dashed rgba(185,194,242,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, color: '#b9c2f2', textAlign: 'center', lineHeight: 1.1, flexShrink: 0 }}>{t.logoSlot}</div>
           )}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="ellipsis" style={{ fontSize: 'clamp(15px,4vw,18px)', fontWeight: 600, color: 'var(--ink)' }}>{hospitalName}</div>
-            <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t.bookTitle}</div>
+            <div className="ellipsis bk-display" style={{ fontSize: 'clamp(20px,5vw,26px)', color: '#fff', lineHeight: 1.35 }}>{hospitalName}</div>
+            <div style={{ fontSize: 13, color: '#b9c2f2', letterSpacing: '.04em' }}>{t.bookTitle}</div>
           </div>
           <LangPill lang={lang} onLang={setLang} />
         </div>
@@ -75,7 +76,7 @@ export function App() {
         )}
       </main>
 
-      <footer style={{ borderTop: '1px solid var(--border)', background: '#fff' }}>
+      <footer style={{ borderTop: '1px solid var(--border)', background: '#fff' }} className="bk-foot">
         <div style={{ maxWidth: 1040, margin: '0 auto', padding: '14px 20px', display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--muted)' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{t.powered} <img src="/assets/medlink-logo.svg" alt="MEDLINK" style={{ height: 44, width: 'auto' }} /></span>
           <a href="/privacy/" style={{ color: 'var(--muted)', fontSize: 13 }}>{t.privacyLink}</a>
@@ -87,13 +88,13 @@ export function App() {
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div style={{ background: '#fff', borderRadius: 16, border: '1px solid var(--border)', padding: 'clamp(16px,5vw,28px)', display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 8px 28px rgba(26,45,153,.10)' }}>{children}</div>;
+  return <div style={{ background: '#fff', borderRadius: 4, border: '1px solid var(--border)', borderTop: '3px solid #2b41c5', padding: 'clamp(16px,5vw,28px)', display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 30px 60px -40px rgba(16,16,56,.35)' }}>{children}</div>;
 }
 
 function Message({ title, body, tone, action }: { title: string; body: string; tone?: 'warn'; action?: React.ReactNode }) {
   return (
     <Card>
-      <h1 style={{ margin: 0, fontSize: 'clamp(20px,5.5vw,24px)', fontWeight: 600, color: tone === 'warn' ? '#7a4300' : 'var(--ink)' }}>{title}</h1>
+      <h1 className="bk-display" style={{ margin: 0, fontSize: 'clamp(24px,6vw,30px)', color: tone === 'warn' ? '#7a4300' : '#101038' }}>{title}</h1>
       <p style={{ margin: 0, fontSize: 15, color: 'var(--muted)', lineHeight: 1.6 }}>{body}</p>
       {action}
     </Card>
