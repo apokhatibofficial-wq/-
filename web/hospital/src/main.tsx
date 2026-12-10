@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@medlink/shared/styles.css';
+import '@medlink/shared/identity.css';
 import './scan/scan.css';
 import { App } from './App';
 import { ScanApp } from './scan/ScanApp';
