@@ -129,7 +129,12 @@ jobs:
         run: |
           $t = $env:RUNNER_TEMP
           $server = Start-Process python -ArgumentList '-m', 'http.server', '8099', '--bind', '127.0.0.1', '--directory', "$t\feed" -PassThru -WindowStyle Hidden
-          Start-Sleep 3
+          # Wait until the feed server answers (a fixed 3 s pause was sometimes too short on a slow runner).
+          $up = $false
+          for ($i = 0; $i -lt 60 -and -not $up; $i++) {
+            try { Invoke-WebRequest 'http://127.0.0.1:8099/' -UseBasicParsing -TimeoutSec 2 | Out-Null; $up = $true } catch { Start-Sleep 1 }
+          }
+          if (-not $up) { throw 'the local feed server did not start' }
           $exe = "$env:LOCALAPPDATA\Microsoft\WindowsApps\medlink.exe"
           function Check-Update($feed, $file) {
             Remove-Item $file -ErrorAction SilentlyContinue
