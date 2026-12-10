@@ -20,16 +20,11 @@ const H = {
     tag: 'من KHATIB TECHNICAL SOLUTIONS',
     heroTitle: 'منصة رقمية متكاملة للمستشفيات والعيادات والأطباء',
     heroA: 'منصة رقمية متكاملة', heroB: 'للمستشفيات والعيادات والأطباء',
+    statement: 'الرعاية الصحية تستحق أدوات بمستوى الثقة التي يمنحها المريض لطبيبه.',
+    statementBody: 'صممنا MEDLINK لتعمل بهدوء خلف كل موعد وكل زيارة: تنظّم الحجز، وتحفظ السجل الطبي، وتمنح الطبيب حضورًا يليق به. كل ذلك بمعايير أمان صارمة، وبالعربية أولًا.',
+    roles: [['الإدارة', 'متابعة المواعيد والأطباء والتقارير لحظة بلحظة.'], ['الاستقبال', 'تسجيل الحضور بمسح تذكرة QR خلال ثوانٍ.'], ['الطبيب', 'قائمة المرضى بالترتيب، والملف الطبي في متناول اليد.']],
     show: {
       eyebrow: 'المنتج', title: 'كل ما يحدث في منشأتك، على شاشة واحدة', lead: 'لوحة للإدارة والاستقبال والطبيب، وصفحة حجز أنيقة للمريض على هاتفه.',
-      caption: 'صورة توضيحية للوحة التحكم وصفحة الحجز.',
-      nav: ['لوحة اليوم', 'المواعيد', 'الأطباء', 'التقارير', 'الإعدادات'],
-      today: 'مواعيد اليوم', kpis: [['48', 'موعدًا اليوم'], ['31', 'حضروا'], ['9', 'في الانتظار'], ['6', 'أطباء متاحون']],
-      cols: ['التذكرة', 'الوقت', 'العيادة', 'الحالة'],
-      rows: [['A-031', '09:30', 'الباطنية', 'in'], ['A-032', '09:45', 'الأطفال', 'wait'], ['B-014', '10:00', 'العظام', 'in'], ['A-033', '10:15', 'الباطنية', 'booked'], ['C-007', '10:30', 'الجلدية', 'wait']],
-      states: { in: 'حضر', wait: 'في الانتظار', booked: 'محجوز' } as Record<string, string>,
-      phoneTitle: 'احجز موعدك', phoneDept: 'العيادة', depts: ['الباطنية', 'الأطفال', 'العظام'], phoneTime: 'الوقت المتاح',
-      slots: ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00'], phoneBtn: 'تأكيد الحجز',
     },
     heroBody: 'مواعيد بلا انتظار، وملف طبي كامل لكل مريض، وحضور رقمي احترافي للطبيب. كل ذلك في منصة واحدة.',
     heroCta: 'اطلب عرضًا تجريبيًا', heroSecondary: 'تعرّف على الخدمات',
@@ -48,9 +43,6 @@ const H = {
     servicesEyebrow: 'المنصة', servicesLead: 'أدوات صُممت لتعمل معًا، من أول حجز إلى آخر زيارة.',
     stepsEyebrow: 'كيف يعمل الحجز', stepsTitle: 'من الهاتف إلى غرفة الطبيب في أربع خطوات',
     steps: [['يحجز المريض', 'يفتح رابط المستشفى ويختار الطبيب والموعد، دون تطبيق.'], ['يستلم تذكرة QR', 'تصل التذكرة إلى هاتفه مع تفاصيل الموعد.'], ['يُسجَّل الحضور', 'يمسح الاستقبال التذكرة فيُسجَّل وصوله فورًا.'], ['يراه الطبيب', 'تظهر قائمة المرضى للطبيب مباشرة وبالترتيب.']],
-    marquee: ['حجز إلكتروني', 'تذكرة QR', 'ملف طبي كامل', 'Google Drive', 'تحقق بخطوتين', 'صلاحيات حسب الدور', 'العربية والإنجليزية', 'برنامج Windows', 'صفحة الطبيب الرقمية'],
-    ticket: { label: 'تذكرة موعد', no: 'A-014', time: '10:30', state: 'تم تسجيل الحضور' },
-    verified: 'طبيب موثّق', verifiedSub: 'Digital Profile',
     ctaTitle: 'جاهزون لنقل منشأتك الصحية إلى مستوى آخر؟', ctaBody: 'نجهّز النظام مع فريقك خطوة بخطوة، ونبقى معك بعد التشغيل.',
     footServices: 'الخدمات', footContact: 'تواصل', footLang: 'اللغة', credit: 'الصور من Freepik',
     whyEyebrow: 'الثقة',
@@ -84,16 +76,11 @@ const H = {
     tag: 'by KHATIB TECHNICAL SOLUTIONS',
     heroTitle: 'One digital platform for hospitals, clinics and doctors',
     heroA: 'One digital platform', heroB: 'for hospitals, clinics and doctors',
+    statement: 'Healthcare deserves tools worthy of the trust a patient places in a doctor.',
+    statementBody: 'We built MEDLINK to work quietly behind every appointment and every visit: it organises booking, keeps the medical record and gives each doctor a presence that befits them, with strict security and Arabic first.',
+    roles: [['Administration', 'Appointments, doctors and reports, as they happen.'], ['Reception', 'Check patients in by scanning a QR ticket in seconds.'], ['Doctors', 'The patient list in order, and the medical record at hand.']],
     show: {
       eyebrow: 'The product', title: 'Everything in your facility, on one screen', lead: 'Dashboards for admins, reception and doctors, and an elegant booking page on the patient’s phone.',
-      caption: 'An illustration of the dashboard and the booking page.',
-      nav: ['Today', 'Appointments', 'Doctors', 'Reports', 'Settings'],
-      today: 'Today’s appointments', kpis: [['48', 'booked today'], ['31', 'checked in'], ['9', 'waiting'], ['6', 'doctors on duty']],
-      cols: ['Ticket', 'Time', 'Clinic', 'Status'],
-      rows: [['A-031', '09:30', 'Internal medicine', 'in'], ['A-032', '09:45', 'Paediatrics', 'wait'], ['B-014', '10:00', 'Orthopaedics', 'in'], ['A-033', '10:15', 'Internal medicine', 'booked'], ['C-007', '10:30', 'Dermatology', 'wait']],
-      states: { in: 'Checked in', wait: 'Waiting', booked: 'Booked' } as Record<string, string>,
-      phoneTitle: 'Book your visit', phoneDept: 'Clinic', depts: ['Internal', 'Paediatrics', 'Ortho'], phoneTime: 'Available times',
-      slots: ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00'], phoneBtn: 'Confirm booking',
     },
     heroBody: 'Appointments without the wait, a complete medical record for every patient, and a professional online presence for every doctor, all in one platform.',
     heroCta: 'Request a demo', heroSecondary: 'Explore our services',
@@ -112,9 +99,6 @@ const H = {
     servicesEyebrow: 'The platform', servicesLead: 'Tools designed to work together, from the first booking to the last visit.',
     stepsEyebrow: 'How booking works', stepsTitle: 'From the phone to the doctor’s room in four steps',
     steps: [['The patient books', 'Opens the hospital’s link and picks a doctor and a time, no app needed.'], ['Gets a QR ticket', 'The ticket arrives on their phone with the appointment details.'], ['Checks in', 'Reception scans the ticket and the arrival is recorded at once.'], ['The doctor sees them', 'The patient list appears on the doctor’s screen, live and in order.']],
-    marquee: ['Online booking', 'QR tickets', 'Complete medical records', 'Google Drive', 'Two-step verification', 'Role-based access', 'Arabic & English', 'Windows app', 'Doctor digital profile'],
-    ticket: { label: 'Appointment ticket', no: 'A-014', time: '10:30', state: 'Checked in' },
-    verified: 'Verified doctor', verifiedSub: 'Digital Profile',
     ctaTitle: 'Ready to take your healthcare facility further?', ctaBody: 'We set the system up with your team step by step, and stay with you after launch.',
     footServices: 'Services', footContact: 'Contact', footLang: 'Language', credit: 'Photos by Freepik',
     whyEyebrow: 'Trust',
@@ -147,39 +131,8 @@ const H = {
 
 const ORDER: ServiceId[] = ['booking', 'records', 'profile', 'pharmacy'];
 
-/** Counts a whole number up from 0 once on load; anything else (24/7, QR) is shown as is. */
-function Count({ v }: { v: string }) {
-  const n = /^\d+$/.test(v) ? Number(v) : null;
-  const [x, setX] = useState(n === null ? v : '0');
-  useEffect(() => {
-    if (n === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setX(v); return; }
-    let raf = 0; const t0 = performance.now();
-    const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400); setX(String(Math.round(n * (1 - Math.pow(1 - k, 3))))); if (k < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [n, v]);
-  return <>{x}</>;
-}
-
 function Arrow() {
   return <svg className="hm-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
-}
-
-/** A decorative QR-style pattern for the sample ticket in the hero; it encodes nothing. */
-function Qr() {
-  const n = 21;
-  const cells: string[] = [];
-  const finder = (x: number, y: number) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    if (finder(x, y)) continue;
-    if (((x * 7 + y * 13 + x * y) % 5) < 2) cells.push(`M${x} ${y}h1v1h-1z`);
-  }
-  const ring = (x: number, y: number) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z M${x + 2} ${y + 2}h3v3h-3z`;
-  return <svg className="hm-qr" viewBox={`-1 -1 ${n + 2} ${n + 2}`} aria-hidden="true"><path fillRule="evenodd" d={ring(0, 0) + ring(n - 7, 0) + ring(0, n - 7) + cells.join('')} /></svg>;
-}
-
-function Seal() {
-  return <svg className="hm-seal" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 2 3.2-.4 1.2 3 3 1.2-.4 3.2 2 2.6-2 2.6.4 3.2-3 1.2-1.2 3-3.2-.4-2.6 2-2.6-2-3.2.4-1.2-3-3-1.2.4-3.2-2-2.6 2-2.6-.4-3.2 3-1.2 1.2-3 3.2.4z" /><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
 function WhyIcon({ i }: { i: number }) {
@@ -208,11 +161,6 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  const spot = (e: React.MouseEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
-  };
   // Reveal sections as they scroll into view. Without IntersectionObserver, or with reduced motion, everything shows at once.
   useEffect(() => {
     const el = root.current;
@@ -271,69 +219,55 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
       <main>
         <section className="hm-hero">
-          <div className="hm-aurora" aria-hidden="true"><span /><span /><span /></div>
-          <div className="hm-grid-lines" aria-hidden="true" />
+          <img className="hm-hero-bg" src="/assets/home/hero.webp" alt={t.heroAlt} width={2000} height={1334} fetchPriority="high" />
+          <div className="hm-hero-shade" aria-hidden="true" />
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-text">
-              <p className="hm-tag"><span className="hm-dot" aria-hidden="true" />{t.tag}</p>
+              <p className="hm-kicker">{t.tag}</p>
               <h1>{t.heroA} <em>{t.heroB}</em></h1>
+              <span className="hm-rule" aria-hidden="true" />
               <p className="hm-lead">{t.heroBody}</p>
               <div className="hm-actions">
                 <a className="hm-btn hm-btn-gold" href="#contact">{t.heroCta}<Arrow /></a>
-                <a className="hm-btn hm-btn-ghost" href="#services">{t.heroSecondary}</a>
-              </div>
-            </div>
-            <div className="hm-visual">
-              <div className="hm-arch">
-                <img src="/assets/home/hero.webp" alt={t.heroAlt} width={1600} height={1067} fetchPriority="high" />
-              </div>
-              <div className="hm-ticket" aria-hidden="true">
-                <div className="hm-ticket-top"><span>{t.ticket.label}</span><b dir="ltr">{t.ticket.no}</b></div>
-                <div className="hm-ticket-mid"><Qr /><div><small>MEDLINK</small><strong dir="ltr">{t.ticket.time}</strong></div></div>
-                <div className="hm-ticket-state"><span className="hm-ok-dot" />{t.ticket.state}</div>
-              </div>
-              <div className="hm-verified" aria-hidden="true">
-                <img src="/assets/home/profile.webp" alt="" width={1000} height={667} />
-                <div><strong>{t.verified}<Seal /></strong><small dir="ltr">{t.verifiedSub}</small></div>
+                <a className="hm-btn hm-btn-line" href="#services">{t.heroSecondary}</a>
               </div>
             </div>
           </div>
           <div className="hm-wrap">
-            <dl className="hm-stats">
-              {t.stats.map(([n, l]) => <div key={l}><dt dir="ltr"><Count v={n} /></dt><dd>{l}</dd></div>)}
+            <dl className="hm-facts">
+              {t.stats.map(([n, l]) => <div key={l}><dt dir="ltr">{n}</dt><dd>{l}</dd></div>)}
             </dl>
           </div>
         </section>
 
-        <div className="hm-marquee" aria-label={t.servicesTitle}>
-          <div className="hm-marquee-track">
-            {[0, 1].map((k) => (
-              <ul key={k} aria-hidden={k === 1 ? true : undefined}>
-                {t.marquee.map((m) => <li key={m}><span className="hm-star" aria-hidden="true">✦</span>{m}</li>)}
-              </ul>
-            ))}
+        <section className="hm-section hm-statement">
+          <div className="hm-wrap hm-statement-in rv">
+            <p className="hm-quote">{t.statement}</p>
+            <div>
+              <p>{t.statementBody}</p>
+              <p className="hm-sign" dir="ltr">KHATIB TECHNICAL SOLUTIONS</p>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <section id="services" className="hm-section">
+        <section id="services" className="hm-section hm-services">
           <div className="hm-wrap">
             <div className="hm-head2 rv">
               <p className="hm-eyebrow">{t.servicesEyebrow}</p>
               <h2>{t.servicesTitle}</h2>
               <p className="hm-sub">{t.servicesLead}</p>
             </div>
-            <div className="hm-bento">
+            <div className="hm-rows">
               {ORDER.map((id, i) => {
                 const s = t.services[id];
                 const soon = id === 'pharmacy';
                 return (
-                  <article key={id} className={'hm-tile rv hm-tile-' + id + (soon ? ' hm-soon' : '')} style={{ transitionDelay: `${(i % 2) * 90}ms` }} onMouseMove={spot}>
-                    <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1000} height={667} loading="lazy" />
-                    <div className="hm-tile-body">
-                      <div className="hm-tile-top">
-                        <span className="hm-num" dir="ltr">0{i + 1}</span>
-                        {soon && <span className="hm-badge">{t.soon}</span>}
-                      </div>
+                  <article key={id} className={'hm-row rv' + (i % 2 ? ' hm-row-alt' : '') + (soon ? ' hm-soon' : '')}>
+                    <div className="hm-row-media">
+                      <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1400} height={933} loading="lazy" />
+                    </div>
+                    <div className="hm-row-text">
+                      <p className="hm-row-num"><span dir="ltr">{String(i + 1).padStart(2, '0')}</span>{soon && <span className="hm-badge">{t.soon}</span>}</p>
                       <h3 dir={id === 'records' ? 'ltr' : undefined}>{s.name}</h3>
                       <p>{s.body}</p>
                       {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}
@@ -345,46 +279,19 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           </div>
         </section>
 
-        <section className="hm-section hm-show">
-          <div className="hm-wrap">
-            <div className="hm-head2 rv">
+        <section className="hm-section hm-product">
+          <div className="hm-wrap hm-product-in">
+            <div className="hm-product-media rv">
+              <img src="/assets/home/tablet.webp" alt={t.heroAlt} width={1600} height={900} loading="lazy" />
+            </div>
+            <div className="rv">
               <p className="hm-eyebrow">{t.show.eyebrow}</p>
               <h2>{t.show.title}</h2>
               <p className="hm-sub">{t.show.lead}</p>
+              <dl className="hm-roles">
+                {t.roles.map(([h, b]) => <div key={h}><dt>{h}</dt><dd>{b}</dd></div>)}
+              </dl>
             </div>
-            <figure className="hm-stage rv">
-              <div className="hm-laptop" aria-hidden="true">
-                <div className="hm-win-bar"><i /><i /><i /><span dir="ltr">admin.medlink.website</span></div>
-                <div className="hm-app">
-                  <aside className="hm-app-side">
-                    <img src="/assets/medlink-logo.svg" alt="" />
-                    {t.show.nav.map((x, i) => <span key={x} className={i === 0 ? 'on' : undefined}>{x}</span>)}
-                  </aside>
-                  <div className="hm-app-main">
-                    <div className="hm-app-head"><b>{t.show.today}</b><span dir="ltr">10 Dec 2026</span></div>
-                    <div className="hm-kpis">{t.show.kpis.map(([n, l]) => <div key={l}><strong dir="ltr">{n}</strong><small>{l}</small></div>)}</div>
-                    <div className="hm-chart">{[38, 52, 46, 70, 64, 82, 58, 90, 74, 66, 88, 96].map((h, i) => <span key={i} style={{ height: h + '%' }} />)}</div>
-                    <table className="hm-tbl">
-                      <thead><tr>{t.show.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-                      <tbody>{t.show.rows.map(([a, b, c, d]) => <tr key={a}><td dir="ltr">{a}</td><td dir="ltr">{b}</td><td>{c}</td><td><span className={'hm-pill hm-pill-' + d}>{t.show.states[d]}</span></td></tr>)}</tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-              <div className="hm-phone" aria-hidden="true">
-                <div className="hm-phone-notch" />
-                <div className="hm-phone-screen">
-                  <img src="/assets/medlink-logo.svg" alt="" className="hm-phone-logo" />
-                  <b>{t.show.phoneTitle}</b>
-                  <small>{t.show.phoneDept}</small>
-                  <div className="hm-chips2">{t.show.depts.map((d, i) => <span key={d} className={i === 0 ? 'on' : undefined}>{d}</span>)}</div>
-                  <small>{t.show.phoneTime}</small>
-                  <div className="hm-slots">{t.show.slots.map((x, i) => <span key={x} dir="ltr" className={i === 2 ? 'on' : undefined}>{x}</span>)}</div>
-                  <span className="hm-phone-btn">{t.show.phoneBtn}</span>
-                </div>
-              </div>
-              <figcaption className="hm-sr">{t.show.caption}</figcaption>
-            </figure>
           </div>
         </section>
 
@@ -396,7 +303,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
             </div>
             <ol className="hm-steps">
               {t.steps.map(([h, b], i) => (
-                <li key={h} className="rv" style={{ transitionDelay: `${i * 110}ms` }}>
+                <li key={h} className="rv" style={{ transitionDelay: `${i * 100}ms` }}>
                   <span className="hm-step-n" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
                   <h3>{h}</h3>
                   <p>{b}</p>
@@ -408,17 +315,12 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
         <section id="why" className="hm-section hm-why">
           <div className="hm-wrap hm-why-in">
-            <div className="hm-why-media rv">
-              <img src="/assets/home/team.webp" alt={t.teamAlt} width={1200} height={800} loading="lazy" />
-            </div>
-            <div>
-              <div className="rv">
-                <p className="hm-eyebrow">{t.whyEyebrow}</p>
-                <h2>{t.whyTitle}</h2>
-              </div>
+            <div className="rv">
+              <p className="hm-eyebrow">{t.whyEyebrow}</p>
+              <h2>{t.whyTitle}</h2>
               <div className="hm-why-grid">
                 {t.why.map(([h, b], i) => (
-                  <div key={h} className="hm-why-item rv" style={{ transitionDelay: `${i * 80}ms` }}>
+                  <div key={h} className="hm-why-item">
                     <span className="hm-why-icon"><WhyIcon i={i} /></span>
                     <h3>{h}</h3>
                     <p>{b}</p>
@@ -426,16 +328,17 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                 ))}
               </div>
             </div>
+            <div className="hm-why-media rv">
+              <img src="/assets/home/team.webp" alt={t.teamAlt} width={1200} height={800} loading="lazy" />
+            </div>
           </div>
         </section>
 
         <section className="hm-cta-sec">
-          <div className="hm-wrap">
-            <div className="hm-cta rv">
-              <h2>{t.ctaTitle}</h2>
-              <p>{t.ctaBody}</p>
-              <a className="hm-btn hm-btn-gold" href="#contact">{t.heroCta}<Arrow /></a>
-            </div>
+          <div className="hm-wrap hm-cta rv">
+            <h2>{t.ctaTitle}</h2>
+            <p>{t.ctaBody}</p>
+            <a className="hm-btn hm-btn-gold" href="#contact">{t.heroCta}<Arrow /></a>
           </div>
         </section>
 
