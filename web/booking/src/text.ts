@@ -1,7 +1,7 @@
 /** Booking-site copy. Header, footer and department strings are verbatim from designs/Patient Booking.dc.html. */
 export const B = {
   ar: {
-    logoSlot: 'شعار المستشفى', bookTitle: 'حجز موعد', powered: 'مدعوم من',
+    logoSlot: 'شعار المستشفى', bookTitle: 'حجز موعد', powered: 'مدعوم من', privacyLink: 'سياسة الخصوصية',
     s1Title: 'اختر القسم', s1Sub: 'تظهر فقط الأقسام التي تقبل الحجز الإلكتروني حاليًا.',
     privacy: 'نجمع فقط ما يحتاجه المستشفى لجدولة زيارتك. لا تُدخل أي معلومات طبية.',
     loading: 'جارٍ التحميل…',
@@ -14,7 +14,7 @@ export const B = {
     homeTitle: 'MEDLINK — نظام مواعيد المستشفيات', homeBody: 'افتح رابط الحجز الذي أرسله لك المستشفى.',
   },
   en: {
-    logoSlot: 'Hospital logo', bookTitle: 'Book an appointment', powered: 'Powered by',
+    logoSlot: 'Hospital logo', bookTitle: 'Book an appointment', powered: 'Powered by', privacyLink: 'Privacy Policy',
     s1Title: 'Choose a department', s1Sub: 'Only departments currently accepting online bookings are shown.',
     privacy: 'We only collect what the hospital needs to schedule your visit. Do not enter medical information.',
     loading: 'Loading…',
@@ -27,7 +27,7 @@ export const B = {
     homeTitle: 'MEDLINK — Smart Hospital Appointment System', homeBody: 'Open the booking link your hospital sent you.',
   },
   tr: {
-    logoSlot: 'Hastane logosu', bookTitle: 'Randevu al', powered: 'Altyapı:',
+    logoSlot: 'Hastane logosu', bookTitle: 'Randevu al', powered: 'Altyapı:', privacyLink: 'Gizlilik Politikası',
     s1Title: 'Bölüm seçin', s1Sub: 'Yalnızca şu anda çevrim içi randevu kabul eden bölümler gösterilir.',
     privacy: 'Yalnızca hastanenin ziyaretinizi planlaması için gereken bilgileri topluyoruz. Tıbbi bilgi girmeyin.',
     loading: 'Yükleniyor…',

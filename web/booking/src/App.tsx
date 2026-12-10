@@ -78,6 +78,7 @@ export function App() {
       <footer style={{ borderTop: '1px solid var(--border)', background: '#fff' }}>
         <div style={{ maxWidth: 1040, margin: '0 auto', padding: '14px 20px', display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--muted)' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{t.powered} <img src="/assets/medlink-logo.svg" alt="MEDLINK" style={{ height: 44, width: 'auto' }} /></span>
+          <a href="/privacy/" style={{ color: 'var(--muted)', fontSize: 13 }}>{t.privacyLink}</a>
           <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" style={{ height: 26, width: 'auto' }} />
         </div>
       </footer>
