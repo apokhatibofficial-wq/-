@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { loadLang, saveLang } from '@medlink/shared/text';
 import './home.css';
 
@@ -22,7 +22,6 @@ const H = {
     heroBody: 'مواعيد بلا انتظار، وملف طبي كامل لكل مريض، وحضور رقمي احترافي للطبيب. كل ذلك في منصة واحدة.',
     heroCta: 'اطلب عرضًا تجريبيًا', heroSecondary: 'تعرّف على الخدمات',
     nav: { services: 'الخدمات', why: 'لماذا نحن', contact: 'تواصل معنا' },
-    chips: ['حجز إلكتروني وتذكرة QR', 'ملف طبي كامل لكل مريض', 'صفحة احترافية لكل طبيب'],
     heroAlt: 'طبيبة تراجع ملفات المرضى على جهاز لوحي',
     teamAlt: 'طبيبان يراجعان سجلات طبية على جهاز لوحي',
     servicesTitle: 'خدماتنا',
@@ -33,6 +32,11 @@ const H = {
       profile: { alt: 'طبيب مبتسم يحمل ملفًا', name: 'Digital Profile للطبيب', body: 'صفحة شخصية احترافية للطبيب برابط خاص: صورته واختصاصه ونبذة عنه، وزر اتصال، وروابط التواصل والموقع على الخريطة.', points: ['رابط خاص \u2066medlink.website/dr/…\u2069', 'شارة التوثيق', 'كل روابط التواصل في مكان واحد', 'مناسبة للمشاركة وبطاقات الزيارة'] },
       pharmacy: { alt: 'صيدلانية تساعد مريضًا في صيدلية', name: 'الصيدليات المناوبة', body: 'دليل محدّث للصيدليات المناوبة، يجد فيه المريض أقرب صيدلية مفتوحة الآن.', points: [] as string[] },
     } as Record<ServiceId, { alt: string; name: string; body: string; points: string[] }>,
+    stats: [['4', 'خدمات في منصة واحدة'], ['2', 'لغتان: العربية والإنجليزية'], ['24/7', 'حجز إلكتروني في أي وقت'], ['QR', 'تذكرة وتسجيل حضور فوري']],
+    servicesEyebrow: 'المنصة', servicesLead: 'أدوات صُممت لتعمل معًا، من أول حجز إلى آخر زيارة.',
+    stepsEyebrow: 'كيف يعمل الحجز', stepsTitle: 'من الهاتف إلى غرفة الطبيب في أربع خطوات',
+    steps: [['يحجز المريض', 'يفتح رابط المستشفى ويختار الطبيب والموعد، دون تطبيق.'], ['يستلم تذكرة QR', 'تصل التذكرة إلى هاتفه مع تفاصيل الموعد.'], ['يُسجَّل الحضور', 'يمسح الاستقبال التذكرة فيُسجَّل وصوله فورًا.'], ['يراه الطبيب', 'تظهر قائمة المرضى للطبيب مباشرة وبالترتيب.']],
+    whyEyebrow: 'الثقة',
     whyTitle: 'لماذا MEDLINK',
     why: [
       ['بياناتك في حساباتك', 'ملفات المرضى في سيرفر العيادة وGoogle Drive الخاص بها، ولا تختلط بيانات عيادة بأخرى.'],
@@ -40,6 +44,7 @@ const H = {
       ['عربي أولًا', 'واجهات بالعربية والإنجليزية، مصممة للهاتف والكمبيوتر.'],
       ['دعم فني مباشر', 'فريقنا يجهّز النظام مع إدارة العيادة أو المستشفى ويتابع معها.'],
     ],
+    contactEyebrow: 'لنبدأ',
     contactTitle: 'تواصل معنا',
     contactBody: 'اختر الطريقة الأنسب لك، أو املأ النموذج وسنتواصل معك.',
     whatsapp: 'واتساب', email: 'البريد الإلكتروني',
@@ -64,7 +69,6 @@ const H = {
     heroBody: 'Appointments without the wait, a complete medical record for every patient, and a professional online presence for every doctor, all in one platform.',
     heroCta: 'Request a demo', heroSecondary: 'Explore our services',
     nav: { services: 'Services', why: 'Why us', contact: 'Contact' },
-    chips: ['Online booking with QR tickets', 'A full record for every patient', 'A professional page for every doctor'],
     heroAlt: 'A doctor reviewing patient records on a tablet',
     teamAlt: 'Two doctors reviewing medical records on a tablet',
     servicesTitle: 'Our services',
@@ -75,6 +79,11 @@ const H = {
       profile: { alt: 'A smiling doctor holding a clipboard', name: 'Doctor Digital Profile', body: 'A professional page for each doctor at their own link: photo, specialty, a short bio, a call button, social links and a map location.', points: ['Personal link medlink.website/dr/…', 'Verified badge', 'All contact links in one place', 'Easy to share and print on business cards'] },
       pharmacy: { alt: 'A pharmacist helping a customer', name: 'On-duty pharmacies', body: 'An up-to-date guide to on-duty pharmacies, so patients find the nearest one open now.', points: [] as string[] },
     } as Record<ServiceId, { alt: string; name: string; body: string; points: string[] }>,
+    stats: [['4', 'services in one platform'], ['2', 'languages: Arabic and English'], ['24/7', 'online booking, any time'], ['QR', 'tickets and instant check-in']],
+    servicesEyebrow: 'The platform', servicesLead: 'Tools designed to work together, from the first booking to the last visit.',
+    stepsEyebrow: 'How booking works', stepsTitle: 'From the phone to the doctor’s room in four steps',
+    steps: [['The patient books', 'Opens the hospital’s link and picks a doctor and a time, no app needed.'], ['Gets a QR ticket', 'The ticket arrives on their phone with the appointment details.'], ['Checks in', 'Reception scans the ticket and the arrival is recorded at once.'], ['The doctor sees them', 'The patient list appears on the doctor’s screen, live and in order.']],
+    whyEyebrow: 'Trust',
     whyTitle: 'Why MEDLINK',
     why: [
       ['Your data, your accounts', 'Patient records live on the clinic’s own server and Google Drive. One clinic’s data never mixes with another’s.'],
@@ -82,6 +91,7 @@ const H = {
       ['Arabic first', 'Arabic and English interfaces, designed for phones and computers.'],
       ['Hands-on support', 'Our team sets the system up with your clinic or hospital and stays with you.'],
     ],
+    contactEyebrow: 'Get started',
     contactTitle: 'Contact us',
     contactBody: 'Choose what suits you, or fill in the form and we will get back to you.',
     whatsapp: 'WhatsApp', email: 'Email',
@@ -103,16 +113,8 @@ const H = {
 
 const ORDER: ServiceId[] = ['booking', 'records', 'profile', 'pharmacy'];
 
-function Icon({ id }: { id: ServiceId }) {
-  const p = { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
-  if (id === 'booking') return <svg {...p}><rect x="3" y="4.5" width="18" height="16" rx="2.5" /><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14l2.5 2.5L16 12" /></svg>;
-  if (id === 'records') return <svg {...p}><path d="M14 2.5H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7.5z" /><path d="M14 2.5v5h5M12 11v6M9 14h6" /></svg>;
-  if (id === 'profile') return <svg {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" /><path d="m15.5 3.5 1.2 1.2 2.3-2.3" /></svg>;
-  return <svg {...p}><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M12 10.5v7M8.5 14h7" /></svg>;
-}
-
-function Check() {
-  return <svg className="hm-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+function Arrow() {
+  return <svg className="hm-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
 function WhyIcon({ i }: { i: number }) {
@@ -132,6 +134,29 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
   const [state, setState] = useState<{ k: 'idle' } | { k: 'sending' } | { k: 'sent' } | { k: 'error'; msg: string }>({ k: 'idle' });
 
   useEffect(() => { document.title = t.title; }, [t.title]);
+
+  const root = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
+  // Reveal sections as they scroll into view. Without IntersectionObserver, or with reduced motion, everything shows at once.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const items = Array.from(el.querySelectorAll<HTMLElement>('.rv'));
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      items.forEach((x) => x.classList.add('in'));
+      return;
+    }
+    el.classList.add('hm-anim');
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    items.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }, []);
 
   const set = (k: keyof Form) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
 
@@ -157,10 +182,10 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
   }
 
   return (
-    <div className="hm">
+    <div className={'hm' + (scrolled ? ' hm-scrolled' : '')} ref={root}>
       <header className="hm-head">
         <div className="hm-wrap hm-head-in">
-          <a href="/" aria-label="MEDLINK"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
+          <a href="/" aria-label="MEDLINK" className="hm-brand"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
           <nav className="hm-nav" aria-label={t.servicesTitle}>
             <a href="#services">{t.nav.services}</a>
             <a href="#why">{t.nav.why}</a>
@@ -170,55 +195,54 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
             <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => onLang('ar')}>عربي</button>
             <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => onLang('en')}>EN</button>
           </div>
+          <a className="hm-head-cta" href="#contact">{t.heroCta}</a>
         </div>
       </header>
 
       <main>
         <section className="hm-hero">
+          <img className="hm-hero-bg" src="/assets/home/hero.webp" alt={t.heroAlt} width={1600} height={900} fetchPriority="high" />
+          <div className="hm-hero-shade" aria-hidden="true" />
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-text">
               <p className="hm-tag"><span className="hm-dot" aria-hidden="true" />{t.tag}</p>
               <h1>{t.heroTitle}</h1>
               <p className="hm-lead">{t.heroBody}</p>
               <div className="hm-actions">
-                <a className="btn btn-primary hm-btn" href="#contact">{t.heroCta}</a>
-                <a className="btn btn-secondary hm-btn" href="#services">{t.heroSecondary}</a>
-              </div>
-              <ul className="hm-chips">
-                {t.chips.map((c) => <li key={c}><Check />{c}</li>)}
-              </ul>
-            </div>
-            <div className="hm-hero-media">
-              <img src="/assets/home/hero.webp" alt={t.heroAlt} width={1600} height={900} fetchPriority="high" />
-              <div className="hm-float" aria-hidden="true">
-                <span className="hm-float-icon"><Icon id="booking" /></span>
-                <span>{t.services.booking.points[1]}</span>
+                <a className="hm-btn hm-btn-gold" href="#contact">{t.heroCta}<Arrow /></a>
+                <a className="hm-btn hm-btn-ghost" href="#services">{t.heroSecondary}</a>
               </div>
             </div>
+          </div>
+          <div className="hm-wrap">
+            <dl className="hm-stats">
+              {t.stats.map(([n, l]) => <div key={l}><dt dir="ltr">{n}</dt><dd>{l}</dd></div>)}
+            </dl>
           </div>
         </section>
 
         <section id="services" className="hm-section">
           <div className="hm-wrap">
-            <div className="hm-head2">
-              <p className="hm-eyebrow">MEDLINK</p>
+            <div className="hm-head2 rv">
+              <p className="hm-eyebrow">{t.servicesEyebrow}</p>
               <h2>{t.servicesTitle}</h2>
+              <p className="hm-sub">{t.servicesLead}</p>
             </div>
-            <div className="hm-rows">
+            <div className="hm-bento">
               {ORDER.map((id, i) => {
                 const s = t.services[id];
                 const soon = id === 'pharmacy';
                 return (
-                  <article key={id} className={'hm-row' + (i % 2 ? ' hm-row-alt' : '') + (soon ? ' hm-soon' : '')}>
-                    <div className="hm-row-media">
-                      <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1000} height={id === 'records' ? 563 : 667} loading="lazy" />
-                      {soon && <span className="hm-badge">{t.soon}</span>}
-                    </div>
-                    <div className="hm-row-text">
-                      <span className="hm-icon"><Icon id={id} /></span>
+                  <article key={id} className={'hm-tile rv hm-tile-' + id + (soon ? ' hm-soon' : '')} style={{ transitionDelay: `${(i % 2) * 90}ms` }}>
+                    <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1000} height={id === 'records' ? 563 : 667} loading="lazy" />
+                    <div className="hm-tile-body">
+                      <div className="hm-tile-top">
+                        <span className="hm-num" dir="ltr">0{i + 1}</span>
+                        {soon && <span className="hm-badge">{t.soon}</span>}
+                      </div>
                       <h3 dir={id === 'records' ? 'ltr' : undefined}>{s.name}</h3>
                       <p>{s.body}</p>
-                      {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}><Check />{x}</li>)}</ul>}
+                      {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}
                     </div>
                   </article>
                 );
@@ -227,18 +251,40 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           </div>
         </section>
 
+        <section className="hm-section hm-steps-sec">
+          <div className="hm-wrap">
+            <div className="hm-head2 rv">
+              <p className="hm-eyebrow">{t.stepsEyebrow}</p>
+              <h2>{t.stepsTitle}</h2>
+            </div>
+            <ol className="hm-steps">
+              {t.steps.map(([h, b], i) => (
+                <li key={h} className="rv" style={{ transitionDelay: `${i * 90}ms` }}>
+                  <span className="hm-step-n" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
+                  <h3>{h}</h3>
+                  <p>{b}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
         <section id="why" className="hm-section hm-why">
           <div className="hm-wrap hm-why-in">
-            <div className="hm-why-media">
+            <div className="hm-why-media rv">
               <img src="/assets/home/team.webp" alt={t.teamAlt} width={1200} height={800} loading="lazy" />
             </div>
             <div>
-              <h2>{t.whyTitle}</h2>
+              <div className="rv">
+                <p className="hm-eyebrow">{t.whyEyebrow}</p>
+                <h2>{t.whyTitle}</h2>
+              </div>
               <div className="hm-why-grid">
                 {t.why.map(([h, b], i) => (
-                  <div key={h} className="hm-why-item">
+                  <div key={h} className="hm-why-item rv" style={{ transitionDelay: `${i * 80}ms` }}>
                     <span className="hm-why-icon"><WhyIcon i={i} /></span>
-                    <div><h3>{h}</h3><p>{b}</p></div>
+                    <h3>{h}</h3>
+                    <p>{b}</p>
                   </div>
                 ))}
               </div>
@@ -246,18 +292,19 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           </div>
         </section>
 
-        <section id="contact" className="hm-section hm-contact-band">
+        <section id="contact" className="hm-section hm-contact-sec">
           <div className="hm-wrap hm-contact">
-            <div className="hm-contact-side">
+            <div className="hm-contact-side rv">
+              <p className="hm-eyebrow">{t.contactEyebrow}</p>
               <h2>{t.contactTitle}</h2>
               <p>{t.contactBody}</p>
               <div className="hm-direct">
-                {WHATSAPP && <a className="btn hm-btn hm-wa" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
-                <a className="btn hm-btn hm-mail" href={`mailto:${EMAIL}`}>{t.email}: <span dir="ltr">{EMAIL}</span></a>
+                {WHATSAPP && <a className="hm-btn hm-wa" href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
+                <a className="hm-btn hm-mail" href={`mailto:${EMAIL}`}>{t.email}: <span dir="ltr">{EMAIL}</span></a>
               </div>
             </div>
 
-            <form className="hm-form" onSubmit={submit} noValidate>
+            <form className="hm-form rv" onSubmit={submit} noValidate>
               <h3>{t.formTitle}</h3>
               {state.k === 'sent' ? (
                 <div className="hm-done" role="status">
@@ -284,7 +331,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                   {/* Hidden from people; a bot that fills it is ignored by the API. */}
                   <div className="hm-hp" aria-hidden="true"><label>Website<input tabIndex={-1} autoComplete="off" value={f.website} onChange={set('website')} /></label></div>
                   {state.k === 'error' && <p className="hm-error" role="alert">{state.msg}</p>}
-                  <button type="submit" className="btn btn-primary hm-btn" disabled={state.k === 'sending'}>{state.k === 'sending' ? t.sending : t.send}</button>
+                  <button type="submit" className="hm-btn hm-btn-dark" disabled={state.k === 'sending'}>{state.k === 'sending' ? t.sending : t.send}</button>
                   <p className="hm-hint">{t.privacyNote} <a href="/privacy/">{t.privacy}</a></p>
                 </>
               )}
