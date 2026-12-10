@@ -1,5 +1,6 @@
 @import '@fontsource/playfair-display/500.css';
 @import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/500-italic.css';
 
 /* The home page (Home.tsx): a premium, dark-and-light medical look. Base colours come from @medlink/shared/styles.css. */
 .hm {
@@ -43,7 +44,9 @@
 .hm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 4px rgba(210, 176, 114, .2), 0 0 14px var(--gold); }
 .hm-hero h1 { margin: 0; font-family: var(--display); font-size: clamp(40px, 6vw, 78px); line-height: 1.04; font-weight: 500; color: #fff; }
 [dir='rtl'] .hm-hero h1 { font-family: var(--font); font-weight: 700; line-height: 1.3; font-size: clamp(34px, 5vw, 62px); }
-.hm-hero h1::first-line { color: #fff; }
+.hm-hero h1 em { font-style: italic; background: linear-gradient(120deg, #f6e7c3, var(--gold) 45%, #b98d45 80%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-inline-end: .06em; }
+[dir='rtl'] .hm-hero h1 em { font-style: normal; display: block; }
+.hm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .hm-lead { margin: 26px 0 0; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.85; color: rgba(255, 255, 255, .7); max-width: 540px; }
 .hm-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 40px; }
 .hm-btn { position: relative; height: 56px; padding: 0 30px; font: inherit; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; border-radius: 999px; border: 1px solid transparent; cursor: pointer; overflow: hidden; transition: transform .3s var(--ease), box-shadow .3s, background .3s, color .3s; }
@@ -139,6 +142,56 @@
 .hm-tile li { font-size: 13px; color: #fff; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); backdrop-filter: blur(8px); border-radius: 999px; padding: 6px 12px; }
 .hm-badge { font-size: 12.5px; font-weight: 700; color: var(--night); background: var(--gold); border-radius: 999px; padding: 5px 14px; }
 .hm-soon img { filter: saturate(.7); }
+
+/* Product showcase: laptop + phone built in HTML */
+.hm-show { position: relative; background: linear-gradient(180deg, #fff 0%, #f3f5fb 100%); overflow: hidden; }
+.hm-show::before { content: ''; position: absolute; left: 50%; top: 52%; width: 1100px; height: 600px; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgba(43, 65, 197, .14), transparent); pointer-events: none; }
+.hm-stage { position: relative; margin: 0 auto; max-width: 1080px; padding-bottom: 40px; }
+.hm-laptop { position: relative; border-radius: 18px; background: #fff; border: 1px solid #e3e6f0; box-shadow: 0 60px 120px -40px rgba(7, 13, 38, .35), 0 0 0 10px rgba(255, 255, 255, .6); overflow: hidden; direction: inherit; }
+.hm-win-bar { display: flex; align-items: center; gap: 7px; padding: 12px 16px; background: #f6f7fb; border-bottom: 1px solid #eceef5; }
+.hm-win-bar i { width: 11px; height: 11px; border-radius: 50%; background: #e3e5ee; }
+.hm-win-bar i:nth-child(1) { background: #ff6159; } .hm-win-bar i:nth-child(2) { background: #ffbd2e; } .hm-win-bar i:nth-child(3) { background: #28c941; }
+.hm-win-bar span { margin: 0 auto; font-size: 12px; color: var(--muted); background: #fff; border: 1px solid #eceef5; border-radius: 8px; padding: 4px 40px; }
+.hm-app { display: grid; grid-template-columns: 200px 1fr; min-height: 420px; }
+.hm-app-side { background: var(--night); padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; }
+.hm-app-side img { height: 26px; width: auto; align-self: flex-start; background: #fff; border-radius: 8px; padding: 5px 8px; margin-bottom: 16px; box-sizing: content-box; }
+.hm-app-side span { font-size: 13px; color: rgba(255, 255, 255, .66); padding: 9px 12px; border-radius: 10px; }
+.hm-app-side span.on { background: rgba(210, 176, 114, .16); color: #f3e2bb; font-weight: 600; }
+.hm-app-main { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.hm-app-head { display: flex; justify-content: space-between; align-items: center; }
+.hm-app-head b { font-size: 16px; color: var(--night); }
+.hm-app-head span { font-size: 12px; color: var(--muted); }
+.hm-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.hm-kpis div { border: 1px solid #eceef5; border-radius: 12px; padding: 12px; }
+.hm-kpis strong { display: block; font-family: var(--display); font-size: 26px; font-weight: 600; color: var(--night); line-height: 1.1; }
+[dir='rtl'] .hm-kpis strong { text-align: right; }
+.hm-kpis small { font-size: 11.5px; color: var(--muted); }
+.hm-kpis div:first-child { background: var(--night); border-color: var(--night); }
+.hm-kpis div:first-child strong { color: var(--gold); }
+.hm-kpis div:first-child small { color: rgba(255, 255, 255, .7); }
+.hm-chart { display: flex; align-items: flex-end; gap: 6px; height: 70px; padding: 0 2px; border-bottom: 1px solid #eceef5; }
+.hm-chart span { flex: 1; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--brand), rgba(43, 65, 197, .25)); }
+.hm-chart span:nth-child(12) { background: linear-gradient(180deg, var(--gold), rgba(210, 176, 114, .3)); }
+.hm-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.hm-tbl th { text-align: start; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid #eceef5; }
+.hm-tbl td { padding: 8px; border-bottom: 1px solid #f3f4f8; color: var(--text); text-align: start; }
+[dir='rtl'] .hm-tbl td[dir='ltr'] { text-align: right; }
+.hm-pill { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 3px 10px; }
+.hm-pill-in { color: var(--ok); background: var(--ok-bg); }
+.hm-pill-wait { color: var(--warn); background: var(--warn-bg); }
+.hm-pill-booked { color: var(--brand); background: var(--soft); }
+.hm-phone { position: absolute; bottom: 0; inset-inline-end: -30px; width: 230px; border-radius: 38px; background: #0b0f1f; padding: 10px; box-shadow: 0 50px 90px -30px rgba(7, 13, 38, .6), inset 0 0 0 2px #2a3150; }
+.hm-phone-notch { position: absolute; top: 16px; left: 50%; width: 70px; height: 20px; transform: translateX(-50%); background: #0b0f1f; border-radius: 999px; z-index: 1; }
+.hm-phone-screen { border-radius: 30px; background: linear-gradient(180deg, #fff, #f5f6fb); padding: 46px 16px 18px; display: flex; flex-direction: column; gap: 9px; }
+.hm-phone-logo { height: 22px; width: auto; align-self: center; margin-bottom: 4px; }
+.hm-phone-screen b { font-size: 16px; color: var(--night); text-align: center; }
+.hm-phone-screen small { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.hm-chips2, .hm-slots { display: flex; flex-wrap: wrap; gap: 6px; }
+.hm-chips2 span, .hm-slots span { font-size: 11px; border: 1px solid #e3e6f0; border-radius: 999px; padding: 5px 10px; color: var(--text); background: #fff; }
+.hm-slots { display: grid; grid-template-columns: repeat(3, 1fr); }
+.hm-slots span { text-align: center; border-radius: 10px; }
+.hm-chips2 span.on, .hm-slots span.on { background: var(--night); border-color: var(--night); color: #fff; }
+.hm-phone-btn { margin-top: 8px; text-align: center; font-size: 12.5px; font-weight: 700; color: var(--night); border-radius: 999px; padding: 10px; background: linear-gradient(135deg, #f0dcae, var(--gold) 45%, var(--gold-2)); }
 
 /* Steps */
 .hm-steps-sec { background: var(--ivory); }
@@ -237,6 +290,9 @@
 }
 
 @media (max-width: 1000px) {
+  .hm-phone { inset-inline-end: 8px; width: 190px; }
+  .hm-app { grid-template-columns: 1fr; }
+  .hm-app-side { display: none; }
   .hm-nav { display: none; }
   .hm-head .langs { margin-inline-start: auto; }
   .hm-hero-in { grid-template-columns: 1fr; }
@@ -251,6 +307,11 @@
   .hm-foot-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
+  .hm-stage { padding-bottom: 0; }
+  .hm-laptop { box-shadow: 0 30px 60px -30px rgba(7, 13, 38, .35); }
+  .hm-kpis { grid-template-columns: repeat(2, 1fr); }
+  .hm-tbl th:nth-child(3), .hm-tbl td:nth-child(3) { display: none; }
+  .hm-phone { position: relative; inset: auto; margin: -60px auto 0; width: 210px; }
   .hm-head { inset: 10px 0 auto; }
   .hm-head-in { margin: 0 10px; width: auto; padding-inline-start: 14px; }
   .hm .hm-logo { height: 30px; }

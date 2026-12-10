@@ -19,6 +19,18 @@ const H = {
     title: 'MEDLINK — منصة رقمية متكاملة للقطاع الصحي',
     tag: 'من KHATIB TECHNICAL SOLUTIONS',
     heroTitle: 'منصة رقمية متكاملة للمستشفيات والعيادات والأطباء',
+    heroA: 'منصة رقمية متكاملة', heroB: 'للمستشفيات والعيادات والأطباء',
+    show: {
+      eyebrow: 'المنتج', title: 'كل ما يحدث في منشأتك، على شاشة واحدة', lead: 'لوحة للإدارة والاستقبال والطبيب، وصفحة حجز أنيقة للمريض على هاتفه.',
+      caption: 'صورة توضيحية للوحة التحكم وصفحة الحجز.',
+      nav: ['لوحة اليوم', 'المواعيد', 'الأطباء', 'التقارير', 'الإعدادات'],
+      today: 'مواعيد اليوم', kpis: [['48', 'موعدًا اليوم'], ['31', 'حضروا'], ['9', 'في الانتظار'], ['6', 'أطباء متاحون']],
+      cols: ['التذكرة', 'الوقت', 'العيادة', 'الحالة'],
+      rows: [['A-031', '09:30', 'الباطنية', 'in'], ['A-032', '09:45', 'الأطفال', 'wait'], ['B-014', '10:00', 'العظام', 'in'], ['A-033', '10:15', 'الباطنية', 'booked'], ['C-007', '10:30', 'الجلدية', 'wait']],
+      states: { in: 'حضر', wait: 'في الانتظار', booked: 'محجوز' } as Record<string, string>,
+      phoneTitle: 'احجز موعدك', phoneDept: 'العيادة', depts: ['الباطنية', 'الأطفال', 'العظام'], phoneTime: 'الوقت المتاح',
+      slots: ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00'], phoneBtn: 'تأكيد الحجز',
+    },
     heroBody: 'مواعيد بلا انتظار، وملف طبي كامل لكل مريض، وحضور رقمي احترافي للطبيب. كل ذلك في منصة واحدة.',
     heroCta: 'اطلب عرضًا تجريبيًا', heroSecondary: 'تعرّف على الخدمات',
     nav: { services: 'الخدمات', why: 'لماذا نحن', contact: 'تواصل معنا' },
@@ -71,6 +83,18 @@ const H = {
     title: 'MEDLINK — A complete digital platform for healthcare',
     tag: 'by KHATIB TECHNICAL SOLUTIONS',
     heroTitle: 'One digital platform for hospitals, clinics and doctors',
+    heroA: 'One digital platform', heroB: 'for hospitals, clinics and doctors',
+    show: {
+      eyebrow: 'The product', title: 'Everything in your facility, on one screen', lead: 'Dashboards for admins, reception and doctors, and an elegant booking page on the patient’s phone.',
+      caption: 'An illustration of the dashboard and the booking page.',
+      nav: ['Today', 'Appointments', 'Doctors', 'Reports', 'Settings'],
+      today: 'Today’s appointments', kpis: [['48', 'booked today'], ['31', 'checked in'], ['9', 'waiting'], ['6', 'doctors on duty']],
+      cols: ['Ticket', 'Time', 'Clinic', 'Status'],
+      rows: [['A-031', '09:30', 'Internal medicine', 'in'], ['A-032', '09:45', 'Paediatrics', 'wait'], ['B-014', '10:00', 'Orthopaedics', 'in'], ['A-033', '10:15', 'Internal medicine', 'booked'], ['C-007', '10:30', 'Dermatology', 'wait']],
+      states: { in: 'Checked in', wait: 'Waiting', booked: 'Booked' } as Record<string, string>,
+      phoneTitle: 'Book your visit', phoneDept: 'Clinic', depts: ['Internal', 'Paediatrics', 'Ortho'], phoneTime: 'Available times',
+      slots: ['09:30', '10:00', '10:30', '11:00', '11:30', '12:00'], phoneBtn: 'Confirm booking',
+    },
     heroBody: 'Appointments without the wait, a complete medical record for every patient, and a professional online presence for every doctor, all in one platform.',
     heroCta: 'Request a demo', heroSecondary: 'Explore our services',
     nav: { services: 'Services', why: 'Why us', contact: 'Contact' },
@@ -122,6 +146,20 @@ const H = {
 };
 
 const ORDER: ServiceId[] = ['booking', 'records', 'profile', 'pharmacy'];
+
+/** Counts a whole number up from 0 once on load; anything else (24/7, QR) is shown as is. */
+function Count({ v }: { v: string }) {
+  const n = /^\d+$/.test(v) ? Number(v) : null;
+  const [x, setX] = useState(n === null ? v : '0');
+  useEffect(() => {
+    if (n === null || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setX(v); return; }
+    let raf = 0; const t0 = performance.now();
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / 1400); setX(String(Math.round(n * (1 - Math.pow(1 - k, 3))))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [n, v]);
+  return <>{x}</>;
+}
 
 function Arrow() {
   return <svg className="hm-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
@@ -238,7 +276,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-text">
               <p className="hm-tag"><span className="hm-dot" aria-hidden="true" />{t.tag}</p>
-              <h1>{t.heroTitle}</h1>
+              <h1>{t.heroA} <em>{t.heroB}</em></h1>
               <p className="hm-lead">{t.heroBody}</p>
               <div className="hm-actions">
                 <a className="hm-btn hm-btn-gold" href="#contact">{t.heroCta}<Arrow /></a>
@@ -262,7 +300,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           </div>
           <div className="hm-wrap">
             <dl className="hm-stats">
-              {t.stats.map(([n, l]) => <div key={l}><dt dir="ltr">{n}</dt><dd>{l}</dd></div>)}
+              {t.stats.map(([n, l]) => <div key={l}><dt dir="ltr"><Count v={n} /></dt><dd>{l}</dd></div>)}
             </dl>
           </div>
         </section>
@@ -304,6 +342,49 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                 );
               })}
             </div>
+          </div>
+        </section>
+
+        <section className="hm-section hm-show">
+          <div className="hm-wrap">
+            <div className="hm-head2 rv">
+              <p className="hm-eyebrow">{t.show.eyebrow}</p>
+              <h2>{t.show.title}</h2>
+              <p className="hm-sub">{t.show.lead}</p>
+            </div>
+            <figure className="hm-stage rv">
+              <div className="hm-laptop" aria-hidden="true">
+                <div className="hm-win-bar"><i /><i /><i /><span dir="ltr">admin.medlink.website</span></div>
+                <div className="hm-app">
+                  <aside className="hm-app-side">
+                    <img src="/assets/medlink-logo.svg" alt="" />
+                    {t.show.nav.map((x, i) => <span key={x} className={i === 0 ? 'on' : undefined}>{x}</span>)}
+                  </aside>
+                  <div className="hm-app-main">
+                    <div className="hm-app-head"><b>{t.show.today}</b><span dir="ltr">10 Dec 2026</span></div>
+                    <div className="hm-kpis">{t.show.kpis.map(([n, l]) => <div key={l}><strong dir="ltr">{n}</strong><small>{l}</small></div>)}</div>
+                    <div className="hm-chart">{[38, 52, 46, 70, 64, 82, 58, 90, 74, 66, 88, 96].map((h, i) => <span key={i} style={{ height: h + '%' }} />)}</div>
+                    <table className="hm-tbl">
+                      <thead><tr>{t.show.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+                      <tbody>{t.show.rows.map(([a, b, c, d]) => <tr key={a}><td dir="ltr">{a}</td><td dir="ltr">{b}</td><td>{c}</td><td><span className={'hm-pill hm-pill-' + d}>{t.show.states[d]}</span></td></tr>)}</tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+              <div className="hm-phone" aria-hidden="true">
+                <div className="hm-phone-notch" />
+                <div className="hm-phone-screen">
+                  <img src="/assets/medlink-logo.svg" alt="" className="hm-phone-logo" />
+                  <b>{t.show.phoneTitle}</b>
+                  <small>{t.show.phoneDept}</small>
+                  <div className="hm-chips2">{t.show.depts.map((d, i) => <span key={d} className={i === 0 ? 'on' : undefined}>{d}</span>)}</div>
+                  <small>{t.show.phoneTime}</small>
+                  <div className="hm-slots">{t.show.slots.map((x, i) => <span key={x} dir="ltr" className={i === 2 ? 'on' : undefined}>{x}</span>)}</div>
+                  <span className="hm-phone-btn">{t.show.phoneBtn}</span>
+                </div>
+              </div>
+              <figcaption className="hm-sr">{t.show.caption}</figcaption>
+            </figure>
           </div>
         </section>
 
