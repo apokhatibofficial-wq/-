@@ -23,6 +23,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       # Optional repository variables (Settings › Variables) to change the addresses; the defaults are the approved ones.
       API_URL: ${{ vars.MEDLINK_API_URL || 'https://api.medlink.website' }}
+      # The WhatsApp button on the home page: the company number, international form (e.g. 9639xxxxxxxx). Unset hides it.
+      WHATSAPP: ${{ vars.MEDLINK_WHATSAPP }}
       DOMAIN: ${{ vars.MEDLINK_DOMAIN || 'medlink.website' }}
       WRANGLER: npx --yes wrangler@4.146.0
     defaults:
@@ -38,7 +40,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Build (API at ${{ env.API_URL }})
-        run: VITE_API_URL="$API_URL" npm run build
+        run: VITE_API_URL="$API_URL" VITE_WHATSAPP="$WHATSAPP" npm run build
       - name: Cloudflare not set up yet
         if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
         run: echo "::notice::Built and tested only. Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets to publish (docs/deployment.md, step 5)."

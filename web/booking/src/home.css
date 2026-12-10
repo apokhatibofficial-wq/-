@@ -1,0 +1,67 @@
+/* The home page (Home.tsx). Colours come from the shared tokens in @medlink/shared/styles.css. */
+.hm { min-height: 100vh; display: flex; flex-direction: column; background: var(--page); }
+.hm-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+.hm main { flex: 1; }
+
+.hm-head { background: #fff; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+.hm-head-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+.hm-logo { height: 40px; width: auto; display: block; }
+
+.hm-hero { background: linear-gradient(160deg, var(--brand-deep), var(--brand) 60%, #3c5bd8); color: #fff; padding: clamp(40px, 9vw, 88px) 0 clamp(44px, 9vw, 92px); }
+.hm-tag { margin: 0 0 12px; font-size: 14px; opacity: .85; letter-spacing: .02em; }
+.hm-hero h1 { margin: 0; font-size: clamp(28px, 6vw, 46px); line-height: 1.25; font-weight: 700; max-width: 820px; }
+.hm-lead { margin: 18px 0 0; font-size: clamp(16px, 2.4vw, 19px); line-height: 1.75; max-width: 720px; opacity: .92; }
+.hm-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.hm-btn { height: 46px; padding: 0 22px; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; border-radius: 10px; }
+.hm-hero .btn-primary { background: #fff; color: var(--brand-deep); }
+.hm-hero .btn-primary:hover { background: var(--soft); color: var(--brand-deep); }
+.hm-hero .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .6); }
+.hm-hero .btn-secondary:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+.hm-section { padding: clamp(40px, 8vw, 72px) 0; }
+.hm-section h2 { margin: 0 0 24px; font-size: clamp(22px, 4vw, 30px); color: var(--ink); }
+
+.hm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.hm-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 24px rgba(26, 45, 153, .06); }
+.hm-card h3 { margin: 4px 0 0; font-size: 18px; color: var(--ink); }
+[dir='rtl'] .hm-card h3[dir='ltr'] { text-align: right; }
+.hm-card p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15px; }
+.hm-card ul { margin: 4px 0 0; padding-inline-start: 18px; color: var(--text); font-size: 14px; line-height: 1.8; }
+.hm-card-top { display: flex; align-items: center; justify-content: space-between; }
+.hm-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--soft); color: var(--brand); display: inline-flex; align-items: center; justify-content: center; }
+.hm-soon { background: #fbfcff; border-style: dashed; }
+.hm-badge { font-size: 12px; font-weight: 600; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 999px; padding: 2px 10px; }
+
+.hm-why { background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.hm-why-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+.hm-why-item h3 { margin: 0 0 6px; font-size: 17px; color: var(--brand-deep); }
+.hm-why-item p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 15px; }
+
+.hm-contact { display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; align-items: start; }
+.hm-contact-side p { margin: 0; color: var(--muted); line-height: 1.7; }
+.hm-direct { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; align-items: flex-start; }
+.hm-direct .hm-btn { max-width: 100%; overflow-wrap: anywhere; height: auto; min-height: 46px; padding-top: 8px; padding-bottom: 8px; }
+.hm-wa { background: #1fa855; color: #fff; }
+.hm-wa:hover { background: #178a45; color: #fff; }
+
+.hm-form { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: clamp(18px, 4vw, 26px); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 28px rgba(26, 45, 153, .08); }
+.hm-form h3 { margin: 0; font-size: 19px; color: var(--ink); }
+.hm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hm-textarea { height: auto; padding: 10px 12px; resize: vertical; min-height: 96px; line-height: 1.6; }
+.hm-hint { margin: -4px 0 0; font-size: 13px; color: var(--muted); }
+.hm-error { margin: 0; color: var(--danger); background: var(--danger-bg); border: 1px solid var(--danger-border); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.hm-done { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.hm-done p { margin: 0; color: var(--ok); background: var(--ok-bg); border: 1px solid var(--ok-border); border-radius: 8px; padding: 10px 14px; }
+.hm-hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.hm-foot { background: #fff; border-top: 1px solid var(--border); }
+.hm-foot-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; padding-bottom: 16px; font-size: 13px; color: var(--muted); }
+.hm-foot-in a { color: var(--muted); }
+.hm-khatib { height: 26px; width: auto; }
+
+@media (max-width: 760px) {
+  .hm-contact { grid-template-columns: 1fr; }
+  .hm-two { grid-template-columns: 1fr; }
+  .hm-actions .hm-btn { flex: 1 1 100%; }
+  .hm-foot-in { justify-content: center; text-align: center; }
+}

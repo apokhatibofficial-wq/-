@@ -92,6 +92,7 @@ export async function testConfig(o: ApiOptions = {}): Promise<Config> {
     bookingRatePerHospital: o.bookingRate ?? rate,
     scanRatePerIp: o.scanRate ?? 10_000,
     alertEmail: "",
+    contactEmail: "info@test.invalid",
     apiPublicUrl: "https://api.medlink.website",
     supabaseOauth: o.oauth === false ? null : { clientId: "test-supabase-client", clientSecret: secret() },
     googleOauth: o.oauth === false ? null : { clientId: "test-google-client.apps.googleusercontent.com", clientSecret: secret() },

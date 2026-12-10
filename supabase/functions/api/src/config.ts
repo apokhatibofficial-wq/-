@@ -28,6 +28,8 @@ export interface Config {
   scanRatePerIp: number;
   /** The owner's address for server alerts (failed or missing backups). Empty: alerts are only logged. */
   alertEmail: string;
+  /** Where the home page's demo-request form is emailed (e.g. info@medlink.website); empty turns the form off. */
+  contactEmail: string;
   /**
    * Clinic records (2026-12-09): each clinic's own free Supabase project and Google Drive. The OAuth apps are the
    * company's; without them the clinic connection buttons say "not set up". apiPublicUrl is where the OAuth callbacks are.
@@ -119,6 +121,7 @@ export async function loadConfig(env: Env): Promise<Config> {
     bookingRatePerHospital: int("BOOKING_RATE_PER_HOSPITAL_PER_MIN", 120),
     scanRatePerIp: int("SCAN_RATE_PER_IP_PER_MIN", 60),
     alertEmail: opt("ALERT_EMAIL", ""),
+    contactEmail: opt("CONTACT_EMAIL", ""),
     apiPublicUrl: opt("API_PUBLIC_URL", "").replace(/\/+$/, ""),
     supabaseOauth: oauthClient(env, "SUPABASE_OAUTH", errors),
     googleOauth: oauthClient(env, "GOOGLE_OAUTH", errors),
@@ -126,6 +129,7 @@ export async function loadConfig(env: Env): Promise<Config> {
   };
   if (config.apiPublicUrl && !/^https?:\/\/[^/]+$/.test(config.apiPublicUrl)) errors.push("API_PUBLIC_URL (an origin, e.g. https://api.medlink.website)");
   if (config.alertEmail && (!config.alertEmail.includes("@") || config.alertEmail.length > 254)) errors.push("ALERT_EMAIL");
+  if (config.contactEmail && (!config.contactEmail.includes("@") || config.contactEmail.length > 254)) errors.push("CONTACT_EMAIL");
   if (config.proxySecret && config.proxySecret.length < 32) errors.push("PROXY_SECRET (at least 32 characters)");
   if (config.jobsSecret && config.jobsSecret.length < 32) errors.push("JOBS_SECRET (at least 32 characters)");
   if (errors.length > 0) {

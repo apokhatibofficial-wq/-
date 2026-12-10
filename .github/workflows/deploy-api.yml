@@ -151,6 +151,7 @@ jobs:
             [ -z "$EMAIL_API_KEY" ] || echo "EMAIL_API_KEY=$EMAIL_API_KEY"
             [ -z "$ALERT_EMAIL" ] || echo "ALERT_EMAIL=$ALERT_EMAIL"
             echo "API_PUBLIC_URL=https://api.$DOMAIN"
+            echo "CONTACT_EMAIL=info@$DOMAIN"  # the home page demo-request form (Cloudflare Email Routing forwards it)
             for k in SUPABASE_OAUTH_CLIENT_ID SUPABASE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET; do
               [ -z "${!k}" ] || echo "$k=${!k}"
             done

@@ -57,6 +57,8 @@ function rateLimitKeys(d: AppDeps, method: string, path: string, ip: string): [s
     return [["b:" + ip, "h:" + path.split("/")[3]], [c.bookingRatePerIp, c.bookingRatePerHospital]];
   }
   if (startsWithSegments(path, "/scan")) return [["s:" + ip], [c.scanRatePerIp]];
+  // The home page's demo-request form: a few per minute from one address, and a ceiling for everyone together.
+  if (method === "POST" && path === "/public/contact") return [["c:" + ip, "cn:" + net24(ip), "c:all"], [2, 5, 10]];
   return [[], []];
 }
 
