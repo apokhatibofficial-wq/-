@@ -214,6 +214,7 @@
 .hm-foot-lang button[aria-pressed='true'] { background: #fff; color: var(--night); font-weight: 600; }
 .hm-wordmark { margin: clamp(40px, 6vw, 72px) 0 0; font-family: var(--display); font-weight: 600; font-size: clamp(64px, 17vw, 240px); line-height: .8; letter-spacing: -.02em; text-align: center; color: transparent; -webkit-text-stroke: 1px rgba(210, 176, 114, .28); user-select: none; direction: ltr; }
 .hm-foot-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 22px 0 26px; border-top: 1px solid rgba(255, 255, 255, .08); font-size: 13px; }
+.hm-foot .hm-credit { font-size: 13px; color: rgba(255, 255, 255, .55); }
 .hm .hm-khatib { height: 26px; width: auto; background: #fff; border-radius: 8px; padding: 4px 8px; box-sizing: content-box; }
 
 /* Motion */

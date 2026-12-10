@@ -40,7 +40,7 @@ const H = {
     ticket: { label: 'تذكرة موعد', no: 'A-014', time: '10:30', state: 'تم تسجيل الحضور' },
     verified: 'طبيب موثّق', verifiedSub: 'Digital Profile',
     ctaTitle: 'جاهزون لنقل منشأتك الصحية إلى مستوى آخر؟', ctaBody: 'نجهّز النظام مع فريقك خطوة بخطوة، ونبقى معك بعد التشغيل.',
-    footServices: 'الخدمات', footContact: 'تواصل', footLang: 'اللغة',
+    footServices: 'الخدمات', footContact: 'تواصل', footLang: 'اللغة', credit: 'الصور من Freepik',
     whyEyebrow: 'الثقة',
     whyTitle: 'لماذا MEDLINK',
     why: [
@@ -92,7 +92,7 @@ const H = {
     ticket: { label: 'Appointment ticket', no: 'A-014', time: '10:30', state: 'Checked in' },
     verified: 'Verified doctor', verifiedSub: 'Digital Profile',
     ctaTitle: 'Ready to take your healthcare facility further?', ctaBody: 'We set the system up with your team step by step, and stay with you after launch.',
-    footServices: 'Services', footContact: 'Contact', footLang: 'Language',
+    footServices: 'Services', footContact: 'Contact', footLang: 'Language', credit: 'Photos by Freepik',
     whyEyebrow: 'Trust',
     whyTitle: 'Why MEDLINK',
     why: [
@@ -436,6 +436,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
           <p className="hm-wordmark" aria-hidden="true">MEDLINK</p>
           <div className="hm-foot-bottom">
             <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" className="hm-khatib" />
+            <a className="hm-credit" href="https://www.freepik.com" target="_blank" rel="noopener noreferrer">{t.credit}</a>
             <span dir="ltr">{t.footer}</span>
           </div>
         </div>
