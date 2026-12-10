@@ -36,6 +36,11 @@ const H = {
     servicesEyebrow: 'المنصة', servicesLead: 'أدوات صُممت لتعمل معًا، من أول حجز إلى آخر زيارة.',
     stepsEyebrow: 'كيف يعمل الحجز', stepsTitle: 'من الهاتف إلى غرفة الطبيب في أربع خطوات',
     steps: [['يحجز المريض', 'يفتح رابط المستشفى ويختار الطبيب والموعد، دون تطبيق.'], ['يستلم تذكرة QR', 'تصل التذكرة إلى هاتفه مع تفاصيل الموعد.'], ['يُسجَّل الحضور', 'يمسح الاستقبال التذكرة فيُسجَّل وصوله فورًا.'], ['يراه الطبيب', 'تظهر قائمة المرضى للطبيب مباشرة وبالترتيب.']],
+    marquee: ['حجز إلكتروني', 'تذكرة QR', 'ملف طبي كامل', 'Google Drive', 'تحقق بخطوتين', 'صلاحيات حسب الدور', 'العربية والإنجليزية', 'برنامج Windows', 'صفحة الطبيب الرقمية'],
+    ticket: { label: 'تذكرة موعد', no: 'A-014', time: '10:30', state: 'تم تسجيل الحضور' },
+    verified: 'طبيب موثّق', verifiedSub: 'Digital Profile',
+    ctaTitle: 'جاهزون لنقل منشأتك الصحية إلى مستوى آخر؟', ctaBody: 'نجهّز النظام مع فريقك خطوة بخطوة، ونبقى معك بعد التشغيل.',
+    footServices: 'الخدمات', footContact: 'تواصل', footLang: 'اللغة',
     whyEyebrow: 'الثقة',
     whyTitle: 'لماذا MEDLINK',
     why: [
@@ -83,6 +88,11 @@ const H = {
     servicesEyebrow: 'The platform', servicesLead: 'Tools designed to work together, from the first booking to the last visit.',
     stepsEyebrow: 'How booking works', stepsTitle: 'From the phone to the doctor’s room in four steps',
     steps: [['The patient books', 'Opens the hospital’s link and picks a doctor and a time, no app needed.'], ['Gets a QR ticket', 'The ticket arrives on their phone with the appointment details.'], ['Checks in', 'Reception scans the ticket and the arrival is recorded at once.'], ['The doctor sees them', 'The patient list appears on the doctor’s screen, live and in order.']],
+    marquee: ['Online booking', 'QR tickets', 'Complete medical records', 'Google Drive', 'Two-step verification', 'Role-based access', 'Arabic & English', 'Windows app', 'Doctor digital profile'],
+    ticket: { label: 'Appointment ticket', no: 'A-014', time: '10:30', state: 'Checked in' },
+    verified: 'Verified doctor', verifiedSub: 'Digital Profile',
+    ctaTitle: 'Ready to take your healthcare facility further?', ctaBody: 'We set the system up with your team step by step, and stay with you after launch.',
+    footServices: 'Services', footContact: 'Contact', footLang: 'Language',
     whyEyebrow: 'Trust',
     whyTitle: 'Why MEDLINK',
     why: [
@@ -117,6 +127,23 @@ function Arrow() {
   return <svg className="hm-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
+/** A decorative QR-style pattern for the sample ticket in the hero; it encodes nothing. */
+function Qr() {
+  const n = 21;
+  const cells: string[] = [];
+  const finder = (x: number, y: number) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (finder(x, y)) continue;
+    if (((x * 7 + y * 13 + x * y) % 5) < 2) cells.push(`M${x} ${y}h1v1h-1z`);
+  }
+  const ring = (x: number, y: number) => `M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z M${x + 2} ${y + 2}h3v3h-3z`;
+  return <svg className="hm-qr" viewBox={`-1 -1 ${n + 2} ${n + 2}`} aria-hidden="true"><path fillRule="evenodd" d={ring(0, 0) + ring(n - 7, 0) + ring(0, n - 7) + cells.join('')} /></svg>;
+}
+
+function Seal() {
+  return <svg className="hm-seal" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 2 3.2-.4 1.2 3 3 1.2-.4 3.2 2 2.6-2 2.6.4 3.2-3 1.2-1.2 3-3.2-.4-2.6 2-2.6-2-3.2.4-1.2-3-3-1.2.4-3.2-2-2.6 2-2.6-.4-3.2 3-1.2 1.2-3 3.2.4z" /><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
 function WhyIcon({ i }: { i: number }) {
   const p = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
   if (i === 0) return <svg {...p}><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" /><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12" /></svg>;
@@ -143,6 +170,11 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
+  const spot = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+  };
   // Reveal sections as they scroll into view. Without IntersectionObserver, or with reduced motion, everything shows at once.
   useEffect(() => {
     const el = root.current;
@@ -201,8 +233,8 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
       <main>
         <section className="hm-hero">
-          <img className="hm-hero-bg" src="/assets/home/hero.webp" alt={t.heroAlt} width={1600} height={900} fetchPriority="high" />
-          <div className="hm-hero-shade" aria-hidden="true" />
+          <div className="hm-aurora" aria-hidden="true"><span /><span /><span /></div>
+          <div className="hm-grid-lines" aria-hidden="true" />
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-text">
               <p className="hm-tag"><span className="hm-dot" aria-hidden="true" />{t.tag}</p>
@@ -213,6 +245,20 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                 <a className="hm-btn hm-btn-ghost" href="#services">{t.heroSecondary}</a>
               </div>
             </div>
+            <div className="hm-visual">
+              <div className="hm-arch">
+                <img src="/assets/home/hero.webp" alt={t.heroAlt} width={1600} height={1067} fetchPriority="high" />
+              </div>
+              <div className="hm-ticket" aria-hidden="true">
+                <div className="hm-ticket-top"><span>{t.ticket.label}</span><b dir="ltr">{t.ticket.no}</b></div>
+                <div className="hm-ticket-mid"><Qr /><div><small>MEDLINK</small><strong dir="ltr">{t.ticket.time}</strong></div></div>
+                <div className="hm-ticket-state"><span className="hm-ok-dot" />{t.ticket.state}</div>
+              </div>
+              <div className="hm-verified" aria-hidden="true">
+                <img src="/assets/home/profile.webp" alt="" width={1000} height={667} />
+                <div><strong>{t.verified}<Seal /></strong><small dir="ltr">{t.verifiedSub}</small></div>
+              </div>
+            </div>
           </div>
           <div className="hm-wrap">
             <dl className="hm-stats">
@@ -220,6 +266,16 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
             </dl>
           </div>
         </section>
+
+        <div className="hm-marquee" aria-label={t.servicesTitle}>
+          <div className="hm-marquee-track">
+            {[0, 1].map((k) => (
+              <ul key={k} aria-hidden={k === 1 ? true : undefined}>
+                {t.marquee.map((m) => <li key={m}><span className="hm-star" aria-hidden="true">✦</span>{m}</li>)}
+              </ul>
+            ))}
+          </div>
+        </div>
 
         <section id="services" className="hm-section">
           <div className="hm-wrap">
@@ -233,8 +289,8 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                 const s = t.services[id];
                 const soon = id === 'pharmacy';
                 return (
-                  <article key={id} className={'hm-tile rv hm-tile-' + id + (soon ? ' hm-soon' : '')} style={{ transitionDelay: `${(i % 2) * 90}ms` }}>
-                    <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1000} height={id === 'records' ? 563 : 667} loading="lazy" />
+                  <article key={id} className={'hm-tile rv hm-tile-' + id + (soon ? ' hm-soon' : '')} style={{ transitionDelay: `${(i % 2) * 90}ms` }} onMouseMove={spot}>
+                    <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1000} height={667} loading="lazy" />
                     <div className="hm-tile-body">
                       <div className="hm-tile-top">
                         <span className="hm-num" dir="ltr">0{i + 1}</span>
@@ -259,7 +315,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
             </div>
             <ol className="hm-steps">
               {t.steps.map(([h, b], i) => (
-                <li key={h} className="rv" style={{ transitionDelay: `${i * 90}ms` }}>
+                <li key={h} className="rv" style={{ transitionDelay: `${i * 110}ms` }}>
                   <span className="hm-step-n" dir="ltr">{String(i + 1).padStart(2, '0')}</span>
                   <h3>{h}</h3>
                   <p>{b}</p>
@@ -288,6 +344,16 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="hm-cta-sec">
+          <div className="hm-wrap">
+            <div className="hm-cta rv">
+              <h2>{t.ctaTitle}</h2>
+              <p>{t.ctaBody}</p>
+              <a className="hm-btn hm-btn-gold" href="#contact">{t.heroCta}<Arrow /></a>
             </div>
           </div>
         </section>
@@ -341,14 +407,37 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
       </main>
 
       <footer className="hm-foot">
-        <div className="hm-wrap hm-foot-in">
-          <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" className="hm-khatib" />
-          <a href="/privacy/">{t.privacy}</a>
-          <div className="hm-foot-lang" role="group" aria-label="Language">
-            <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => { onLang('ar'); window.scrollTo(0, 0); }}>العربية</button>
-            <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => { onLang('en'); window.scrollTo(0, 0); }}>English</button>
+        <div className="hm-wrap">
+          <div className="hm-foot-top">
+            <div className="hm-foot-brand">
+              <span className="hm-foot-logo"><img src="/assets/medlink-logo.svg" alt="MEDLINK" /></span>
+              <p>{t.heroTitle}</p>
+            </div>
+            <div>
+              <h4>{t.footServices}</h4>
+              <ul>{ORDER.map((id) => <li key={id}><a href="#services" dir={id === 'records' ? 'ltr' : undefined}>{t.services[id].name}</a></li>)}</ul>
+            </div>
+            <div>
+              <h4>{t.footContact}</h4>
+              <ul>
+                <li><a href={`mailto:${EMAIL}`} dir="ltr">{EMAIL}</a></li>
+                {WHATSAPP && <li><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a></li>}
+                <li><a href="/privacy/">{t.privacy}</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>{t.footLang}</h4>
+              <div className="hm-foot-lang" role="group" aria-label="Language">
+                <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => { onLang('ar'); window.scrollTo(0, 0); }}>العربية</button>
+                <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => { onLang('en'); window.scrollTo(0, 0); }}>English</button>
+              </div>
+            </div>
           </div>
-          <span dir="ltr">{t.footer}</span>
+          <p className="hm-wordmark" aria-hidden="true">MEDLINK</p>
+          <div className="hm-foot-bottom">
+            <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" className="hm-khatib" />
+            <span dir="ltr">{t.footer}</span>
+          </div>
         </div>
       </footer>
     </div>
