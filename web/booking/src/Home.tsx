@@ -201,6 +201,12 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
   return (
     <div className={'hm' + (scrolled ? ' hm-scrolled' : '')} ref={root}>
+      <div className="hm-util">
+        <div className="hm-wrap hm-util-in">
+          <span dir="ltr">MEDLINK <i aria-hidden="true">◆</i> KHATIB TECHNICAL SOLUTIONS</span>
+          <a href="#contact">{t.nav.contact}</a>
+        </div>
+      </div>
       <header className="hm-head">
         <div className="hm-wrap hm-head-in">
           <a href="/" aria-label="MEDLINK" className="hm-brand"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
@@ -221,6 +227,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
         <section className="hm-hero">
           <img className="hm-hero-bg" src="/assets/home/hero.webp" alt={t.heroAlt} width={2000} height={1334} fetchPriority="high" />
           <div className="hm-hero-shade" aria-hidden="true" />
+          <span className="hm-frame" aria-hidden="true" />
           <div className="hm-wrap hm-hero-in">
             <div className="hm-hero-text">
               <p className="hm-kicker">{t.tag}</p>
@@ -242,6 +249,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
         <section className="hm-section hm-statement">
           <div className="hm-wrap hm-statement-in rv">
+            <span className="hm-qmark" aria-hidden="true">“</span>
             <p className="hm-quote">{t.statement}</p>
             <div>
               <p>{t.statementBody}</p>
@@ -267,7 +275,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                       <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1400} height={933} loading="lazy" />
                     </div>
                     <div className="hm-row-text">
-                      <p className="hm-row-num"><span dir="ltr">{String(i + 1).padStart(2, '0')}</span>{soon && <span className="hm-badge">{t.soon}</span>}</p>
+                      <p className="hm-row-num"><span dir="ltr">{['I', 'II', 'III', 'IV'][i]}</span>{soon && <span className="hm-badge">{t.soon}</span>}</p>
                       <h3 dir={id === 'records' ? 'ltr' : undefined}>{s.name}</h3>
                       <p>{s.body}</p>
                       {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}
