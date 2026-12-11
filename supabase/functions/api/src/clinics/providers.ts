@@ -20,7 +20,8 @@ export const Regions = [
 export const DefaultRegion = "eu-central-1";
 
 export class ProviderError extends Error {
-  constructor(readonly code: string) {
+  /** The provider's own explanation (Supabase's "message"), shown to the company owner; never from a token endpoint. */
+  constructor(readonly code: string, readonly detail?: string) {
     super(code);
     this.name = "ProviderError";
   }
@@ -46,17 +47,22 @@ async function call(f: Fetch, who: "SUPABASE" | "GOOGLE", url: string, init: Req
   const text = await res.text().catch(() => "");
   if (!res.ok) {
     let oauthError = "";
+    let message = "";
     try {
-      oauthError = String(JSON.parse(text)?.error ?? "");
+      const body = JSON.parse(text);
+      oauthError = String(body?.error ?? "");
+      // Management API errors carry a readable "message" (e.g. why a project cannot be created). Token endpoints
+      // are left out: their bodies are about credentials.
+      if (!tokenEndpoint && typeof body?.message === "string") message = body.message.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
     } catch { /* not JSON */ }
-    console.warn(JSON.stringify({ level: "warn", msg: "provider call failed", who, status: res.status, error: oauthError.slice(0, 40) }));
+    console.warn(JSON.stringify({ level: "warn", msg: "provider call failed", who, status: res.status, error: oauthError.slice(0, 40), message }));
     // A refused refresh (invalid_grant) or a 401 means the clinic took the access back (or it expired).
     if (res.status === 401 || (tokenEndpoint && (res.status === 400 || oauthError === "invalid_grant"))) throw new ProviderError(who + "_REVOKED");
     if (res.status === 403) throw new ProviderError(who + "_FORBIDDEN");
     if (res.status === 404) throw new ProviderError(who + "_NOT_FOUND");
-    if (res.status === 402) throw new ProviderError(who + "_PLAN_LIMIT");
+    if (res.status === 402 || /free project|maximum limit/i.test(message)) throw new ProviderError(who + "_PLAN_LIMIT", message || undefined);
     if (res.status === 429) throw new ProviderError(who + "_RATE_LIMITED");
-    throw new ProviderError(who + "_FAILED");
+    throw new ProviderError(who + "_FAILED", message || undefined);
   }
   if (text.length === 0) return {};
   try {

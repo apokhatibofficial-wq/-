@@ -14,6 +14,8 @@ export class FakeCloud {
   applied = new Map<string, number[]>();
   queries: string[] = [];
   failQuery = false;
+  /** The next project creation is refused with this (status, message), as Supabase explains a refusal. */
+  createRefusal: { status: number; message: string } | null = null;
   orgs = [{ id: "org1", slug: "clinic-org", name: "Clinic Org" }];
   // Google
   folders = new Map<string, { name: string; trashed: boolean }>();
@@ -104,6 +106,11 @@ export class FakeCloud {
         const b = JSON.parse(text);
         if (!b.db_pass || !b.name || !b.organization_slug || b.region_selection?.type !== "specific") return this.j({ message: "bad" }, 400);
         if (!this.orgs.some((o) => o.slug === b.organization_slug)) return this.j({ message: "no org" }, 403);
+        if (this.createRefusal) {
+          const r = this.createRefusal;
+          this.createRefusal = null;
+          return this.j({ message: r.message }, r.status);
+        }
         if (this.projects.size >= 2) return this.j({ message: "free project limit" }, 402);
         const ref = Array.from({ length: 20 }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("");
         this.projects.set(ref, { status: "COMING_UP", name: b.name, org: b.organization_slug, region: b.region_selection.code, dbPass: b.db_pass });

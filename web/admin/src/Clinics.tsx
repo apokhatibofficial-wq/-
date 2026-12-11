@@ -171,7 +171,13 @@ function Drawer({ L, clinic, list, canEdit, flash, reload, onCreated, onClose }:
     setF(clinic ? { name: clinic.name, ownerName: clinic.ownerName ?? '', phone: clinic.phone ?? '', email: clinic.email ?? '' } : blank);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
-  const errorText = (e: unknown) => e instanceof ApiError ? (t.errors[e.code] ?? (e.code === 'NETWORK' ? t.network : `${t.generic} (${e.code})`)) : t.generic;
+  const errorText = (e: unknown) => {
+    if (!(e instanceof ApiError)) return t.generic;
+    const base = t.errors[e.code] ?? (e.code === 'NETWORK' ? t.network : `${t.generic} (${e.code})`);
+    // The provider's own reason (Supabase's message), when the API passes one on.
+    // (shared/api passes the body's "detail" on as ApiError.detail.)
+    return typeof e.detail === 'string' && e.detail ? `${base} — Supabase: ${e.detail}` : base;
+  };
 
   // While a link is out, watch for the manager's approval.
   const connectedNow = link && clinic ? (link.provider === 'supabase' ? clinic.supabase.connected : clinic.drive.connected && clinic.drive.folderId !== null) : false;

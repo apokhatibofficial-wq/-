@@ -317,6 +317,13 @@ test("Clinics: input checks, removal rules, the free-plan project limit, and the
   const full = await owner.post(`/admin/clinics/${clinicId}/supabase/project`, { organization: "clinic-org", region: "eu-west-1" });
   assertEquals([full.status, full.body.error], [502, "SUPABASE_PLAN_LIMIT"]);
   cloud.projects.clear();
+  // A refusal Supabase explains: its message reaches the owner (cleaned of control characters), and its
+  // free-plan wording counts as the plan limit whatever the status.
+  cloud.createRefusal = { status: 400, message: "Invalid\u0007 project   name" };
+  const refused = await owner.post(`/admin/clinics/${clinicId}/supabase/project`, { organization: "clinic-org", region: "eu-west-1" });
+  assertEquals([refused.status, refused.body.error, refused.body.detail], [502, "SUPABASE_FAILED", "Invalid project name"]);
+  cloud.createRefusal = { status: 400, message: "The following organization members have reached their maximum limits for the number of active free projects" };
+  assertEquals((await owner.post(`/admin/clinics/${clinicId}/supabase/project`, { organization: "clinic-org", region: "eu-west-1" })).body.error, "SUPABASE_PLAN_LIMIT");
   const ok = await owner.post(`/admin/clinics/${clinicId}/supabase/project`, { organization: "clinic-org", region: "eu-west-1" });
   assertEquals(ok.status, 201);
   assertEquals(ok.body.clinic.supabase.region, "eu-west-1");

@@ -49,7 +49,7 @@ function providerFailure(c: Ctx, e: unknown): Response {
   if (!(e instanceof ProviderError)) throw e;
   // The clinic took the access back, or the server is not set up for it: the console shows what to do.
   const status = e.code === "NOT_CONFIGURED" ? 503 : e.code.endsWith("_NOT_CONNECTED") ? 409 : 502;
-  return err(c, e.code, status);
+  return json(c, e.detail ? { error: e.code, detail: e.detail } : { error: e.code }, status);
 }
 
 const page = (ok: boolean, title: string, text: string) => `<!doctype html>
