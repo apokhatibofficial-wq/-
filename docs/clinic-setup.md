@@ -49,6 +49,7 @@
 4. احفظ، ثم انسخ **Client ID** و **Client secret** إلى GitHub Secrets بهذين الاسمين:
    - `SUPABASE_OAUTH_CLIENT_ID`
    - `SUPABASE_OAUTH_CLIENT_SECRET`
+   - ملاحظة تقنية: Supabase لا تمرّر للخادم أي إعداد يبدأ اسمه بـ `SUPABASE_`، لذلك يمرّر النشر هذين المفتاحين إلى الخادم باسم `SB_OAUTH_CLIENT_ID` و`SB_OAUTH_CLIENT_SECRET`. أسماؤهما في GitHub تبقى كما هي.
 
 ### ب) عميل OAuth في Google
 1. افتح https://console.cloud.google.com، وأنشئ مشروعًا اسمه `MEDLINK` (أو استخدم مشروعًا للشركة).

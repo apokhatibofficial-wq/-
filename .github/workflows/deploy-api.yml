@@ -152,10 +152,17 @@ jobs:
             [ -z "$ALERT_EMAIL" ] || echo "ALERT_EMAIL=$ALERT_EMAIL"
             echo "API_PUBLIC_URL=https://api.$DOMAIN"
             echo "CONTACT_EMAIL=info@$DOMAIN"  # the home page demo-request form (Cloudflare Email Routing forwards it)
-            for k in SUPABASE_OAUTH_CLIENT_ID SUPABASE_OAUTH_CLIENT_SECRET GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET; do
+            # Supabase skips function secrets whose names start with SUPABASE_ (reserved), so the Supabase
+            # OAuth pair is handed to the function as SB_OAUTH_*.
+            [ -z "$SUPABASE_OAUTH_CLIENT_ID" ] || echo "SB_OAUTH_CLIENT_ID=$SUPABASE_OAUTH_CLIENT_ID"
+            [ -z "$SUPABASE_OAUTH_CLIENT_SECRET" ] || echo "SB_OAUTH_CLIENT_SECRET=$SUPABASE_OAUTH_CLIENT_SECRET"
+            for k in GOOGLE_OAUTH_CLIENT_ID GOOGLE_OAUTH_CLIENT_SECRET; do
               [ -z "${!k}" ] || echo "$k=${!k}"
             done
           } > "$RUNNER_TEMP/function.env"
+          if grep -q '^SUPABASE_' "$RUNNER_TEMP/function.env"; then
+            echo "::error::A function secret starts with SUPABASE_; Supabase would skip it silently."; exit 1
+          fi
           [ -n "$EMAIL_API_KEY" ] || echo "::warning::The EMAIL_API_KEY secret is empty or missing: invitations and reset links will not be emailed."
           for p in SUPABASE_OAUTH GOOGLE_OAUTH; do
             id=${p}_CLIENT_ID; sec=${p}_CLIENT_SECRET

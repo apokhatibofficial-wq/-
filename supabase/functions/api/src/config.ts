@@ -123,7 +123,8 @@ export async function loadConfig(env: Env): Promise<Config> {
     alertEmail: opt("ALERT_EMAIL", ""),
     contactEmail: opt("CONTACT_EMAIL", ""),
     apiPublicUrl: opt("API_PUBLIC_URL", "").replace(/\/+$/, ""),
-    supabaseOauth: oauthClient(env, "SUPABASE_OAUTH", errors),
+    // SB_ and not SUPABASE_: Supabase does not pass secrets with that prefix to functions.
+    supabaseOauth: oauthClient(env, "SB_OAUTH", errors),
     googleOauth: oauthClient(env, "GOOGLE_OAUTH", errors),
     clinicSecretsKey: await deriveKey(env.TOTP_ENC_KEY, "medlink/clinic-secrets/v1", "TOTP_ENC_KEY", []),
   };
