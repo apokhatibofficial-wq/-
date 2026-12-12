@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Arrow, SiteFooter, SiteHeader, useSiteLang, type HomeLang } from './Home';
 import './home.css';
 import './team.css';
@@ -35,6 +35,20 @@ const T = {
       ['أمن المعلومات', 'حماية خصوصية المرضى بالصلاحيات الدقيقة وتسجيل كل إجراء.'],
       ['قيادة المشاريع التقنية', 'قيادة عدة مشاريع في الحلول التقنية وتحويل الأفكار إلى منتجات.'],
     ] as [string, string][],
+    partnerEyebrow: 'فريق القيادة',
+    partner: {
+      name: 'حسين محمد عز الدين',
+      altName: 'Hussein Ez Alden',
+      role: 'المدير التسويقي والشريك',
+      photoAlt: 'حسين محمد عز الدين (Hussein Ez Alden)، المدير التسويقي والشريك في MEDLINK',
+      bio: [
+        'حسين محمد عز الدين شريك في MEDLINK ومديرها التسويقي، يقود استراتيجية العلامة التجارية ويحمل رسالتها إلى المستشفيات والعيادات والأطباء.',
+        'يؤمن أن التقنية مهما بلغت قوتها لا تصنع أثرًا ما لم تُفهم، ولذلك يعمل على أن تصل قيمة MEDLINK بلغة واضحة وصادقة، وأن تُبنى علاقة كل منشأة صحية بالمنصة على الثقة والنتائج قبل الوعود.',
+        'ويعمل جنبًا إلى جنب مع المؤسس، فيحوّل ما يُبنى تقنيًا إلى حضور يليق به في السوق: هوية متماسكة، ورسائل مدروسة، وشراكات تخدم القطاع الصحي على المدى الطويل.',
+      ],
+      focusTitle: 'مجالات التركيز',
+      focus: ['استراتيجية التسويق والعلامة التجارية', 'تطوير الأعمال والشراكات', 'التسويق الرقمي والمحتوى', 'تجربة العملاء وعلاقات المنشآت الصحية'],
+    },
     valuesEyebrow: 'ما نلتزم به',
     valuesTitle: 'مبادئ تقود كل سطر نكتبه',
     values: [
@@ -74,6 +88,20 @@ const T = {
       ['Information security', 'Patient privacy protected by precise permissions and a record of every action.'],
       ['Technology leadership', 'Leading several technology ventures and turning ideas into products.'],
     ] as [string, string][],
+    partnerEyebrow: 'Leadership team',
+    partner: {
+      name: 'Hussein Ez Alden',
+      altName: 'حسين محمد عز الدين',
+      role: 'Chief Marketing Officer & Partner',
+      photoAlt: 'Hussein Ez Alden (حسين محمد عز الدين), Chief Marketing Officer and partner at MEDLINK',
+      bio: [
+        'Hussein Ez Alden is a partner at MEDLINK and its Chief Marketing Officer. He leads the brand strategy and carries its message to hospitals, clinics and doctors.',
+        'He believes that technology, however powerful, makes no difference until it is understood. So he makes sure MEDLINK’s value reaches people in clear, honest language, and that every facility’s relationship with the platform is built on trust and results before promises.',
+        'Working side by side with the founder, he turns what is built in code into a presence that matches it in the market: a coherent identity, considered messaging, and partnerships that serve healthcare for the long term.',
+      ],
+      focusTitle: 'Focus areas',
+      focus: ['Marketing and brand strategy', 'Business development and partnerships', 'Digital marketing and content', 'Customer experience and facility relationships'],
+    },
     valuesEyebrow: 'What we stand for',
     valuesTitle: 'Principles behind every line we write',
     values: [
@@ -98,6 +126,13 @@ function Icon({ i }: { i: number }) {
   return <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{p[i]}</svg>;
 }
 
+/** Moves the light on an expertise card to follow the pointer. */
+function spot(e: React.PointerEvent<HTMLLIElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty('--mx', `${e.clientX - r.left}px`);
+  e.currentTarget.style.setProperty('--my', `${e.clientY - r.top}px`);
+}
+
 export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) => void }) {
   const t = T[lang];
   useEffect(() => { document.title = t.title; }, [t.title]);
@@ -105,17 +140,39 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
   const root = useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [shift, setShift] = useState(0);
+  const [lit, setLit] = useState(0);
+  const [chapter, setChapter] = useState(0);
+  const quoteRef = useRef<HTMLElement>(null);
+  const chapterRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const words = t.quote.split(' ');
   useEffect(() => {
     const on = () => {
       setScrolled(window.scrollY > 24);
       const max = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const vh = window.innerHeight;
+      // The photo drifts slowly inside its frame.
+      setShift(still ? 0 : Math.round(Math.min(window.scrollY, 900) * 0.05));
+      // The quote lights up word by word as it crosses the screen.
+      const q = quoteRef.current?.getBoundingClientRect();
+      setLit(still || !q ? 1 : Math.max(0, Math.min(1, (vh * 0.9 - q.top) / (q.height + vh * 0.35))));
+      // The chapter nearest the middle of the screen is the active one.
+      let best = 0, dist = Infinity;
+      chapterRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const d = Math.abs(r.top + r.height / 2 - vh / 2);
+        if (d < dist) { dist = d; best = i; }
+      });
+      setChapter(best);
     };
     on();
     window.addEventListener('scroll', on, { passive: true });
     window.addEventListener('resize', on);
     return () => { window.removeEventListener('scroll', on); window.removeEventListener('resize', on); };
-  }, []);
+  }, [lang]);
   useEffect(() => {
     const el = root.current;
     if (!el) return;
@@ -143,7 +200,7 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
           <div className="hm-wrap tm-hero-in">
             <div className="tm-hero-text">
               <p className="hm-kicker">{t.kicker}</p>
-              <h1>{t.name}</h1>
+              <h1>{t.name.split(' ').map((w, i) => <Fragment key={w}>{i > 0 && ' '}<span className="tm-w"><span style={{ animationDelay: `${0.12 + i * 0.12}s` }}>{w}</span></span></Fragment>)}</h1>
               <p className="tm-alt" lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{t.altName}</p>
               <p className="tm-role"><span aria-hidden="true" />{t.role}</p>
               <p className="hm-lead">{t.lead}</p>
@@ -154,7 +211,7 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
             </div>
             <figure className="tm-portrait">
               <span className="tm-corner tm-c1" aria-hidden="true" /><span className="tm-corner tm-c2" aria-hidden="true" />
-              <img src="/assets/team/abdulrahman-khatib.webp" alt={t.photoAlt} width={1000} height={1000} fetchPriority="high" />
+              <span className="tm-photo"><img src="/assets/team/abdulrahman-khatib.webp" alt={t.photoAlt} width={1000} height={1000} fetchPriority="high" style={{ transform: `translateY(${shift}px) scale(1.08)` }} /></span>
               <figcaption className="tm-vertical" dir="ltr">{t.vertical}</figcaption>
             </figure>
           </div>
@@ -171,10 +228,10 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
           </div>
         </div>
 
-        <section className="hm-section tm-manifesto">
+        <section className="hm-section tm-manifesto" ref={quoteRef}>
           <div className="hm-wrap tm-manifesto-in rv">
             <span className="tm-qmark" aria-hidden="true">“</span>
-            <blockquote>{t.quote}</blockquote>
+            <blockquote>{words.map((w, i) => <span key={i} className={i < Math.round(lit * words.length) ? 'on' : undefined}>{w} </span>)}</blockquote>
             <p className="tm-sign"><span aria-hidden="true" />{t.name}</p>
           </div>
         </section>
@@ -184,10 +241,11 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
             <div className="tm-story-head rv">
               <p className="hm-eyebrow">{t.storyEyebrow}</p>
               <h2>{t.storyTitle}</h2>
+              <p className="tm-count" dir="ltr" aria-hidden="true"><b>0{chapter + 1}</b><span><i style={{ transform: `scaleX(${(chapter + 1) / t.chapters.length})` }} /></span>0{t.chapters.length}</p>
             </div>
             <ol className="tm-chapters">
               {t.chapters.map(([h, p], i) => (
-                <li key={h} className="rv">
+                <li key={h} className={'rv' + (i === chapter ? ' on' : '')} ref={(el) => { chapterRefs.current[i] = el; }}>
                   <span className="tm-ch-num" dir="ltr">0{i + 1}</span>
                   <div>
                     <h3>{h}</h3>
@@ -207,13 +265,33 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
             </div>
             <ul className="tm-exp rv">
               {t.expertise.map(([h, p], i) => (
-                <li key={h}>
+                <li key={h} onPointerMove={spot}>
                   <span className="tm-exp-top"><Icon i={i} /><span dir="ltr">{ROMAN[i]}</span></span>
                   <h3>{h}</h3>
                   <p>{p}</p>
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="hm-section tm-partner-sec">
+          <div className="hm-wrap">
+            <p className="hm-eyebrow tm-partner-eyebrow rv">{t.partnerEyebrow}</p>
+            <article className="tm-partner">
+              <figure className="tm-portrait tm-portrait-light rv">
+                <span className="tm-corner tm-c1" aria-hidden="true" /><span className="tm-corner tm-c2" aria-hidden="true" />
+                <span className="tm-photo"><img src="/assets/team/hussein-ez-alden.webp" alt={t.partner.photoAlt} width={1000} height={1000} loading="lazy" /></span>
+              </figure>
+              <div className="tm-partner-text rv">
+                <h2>{t.partner.name}</h2>
+                <p className="tm-alt tm-alt-dark" lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{t.partner.altName}</p>
+                <p className="tm-role tm-role-dark"><span aria-hidden="true" />{t.partner.role}</p>
+                {t.partner.bio.map((x) => <p key={x} className="tm-p">{x}</p>)}
+                <h3 className="tm-focus-title">{t.partner.focusTitle}</h3>
+                <ul className="tm-focus">{t.partner.focus.map((x) => <li key={x}>{x}</li>)}</ul>
+              </div>
+            </article>
           </div>
         </section>
 
@@ -235,7 +313,7 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
           </div>
         </section>
 
-        <section className="hm-cta-sec">
+        <section className="hm-cta-sec tm-cta">
           <div className="hm-wrap hm-cta rv">
             <h2>{t.ctaTitle}</h2>
             <p>{t.ctaBody}</p>
