@@ -7,7 +7,7 @@ import './team.css';
 // On a profile the person's name is the page's only h1 (search engines read it as the page's subject).
 // Each page also has its own HTML file (team.html, team/{slug}.html) with its title, description and schema.org data.
 
-type IconName = 'code' | 'data' | 'shield' | 'compass' | 'target' | 'people' | 'chart' | 'heart';
+type IconName = 'code' | 'data' | 'shield' | 'compass' | 'target' | 'people' | 'chart' | 'network';
 
 type PersonText = {
   title: string; kicker: string; name: string; altName: string; role: string; lead: string; card: string;
@@ -79,56 +79,56 @@ export const PEOPLE: Person[] = [
   {
     slug: 'hussein-ez-alden',
     photo: '/assets/team/hussein-ez-alden.webp',
-    vertical: 'CMO · PARTNER · MEDLINK',
+    vertical: 'CO-FOUNDER · CMO · MEDLINK',
     mono: 'HE',
     ar: {
-      title: 'حسين محمد عز الدين (Hussein Ez Alden) — المدير التسويقي والشريك في MEDLINK',
-      kicker: 'الفريق — الشريك',
+      title: 'حسين محمد عز الدين (Hussein Ez Alden) — الشريك المؤسس ومدير التسويق في MEDLINK',
+      kicker: 'الفريق — الشريك المؤسس',
       name: 'حسين محمد عز الدين',
       altName: 'Hussein Ez Alden',
-      role: 'المدير التسويقي والشريك',
-      lead: 'شريك في MEDLINK ومديرها التسويقي، يقود استراتيجية العلامة التجارية ويبني الجسور بين المنصة والمستشفيات والعيادات والأطباء.',
-      card: 'يقود استراتيجية العلامة التجارية والشراكات، ويحمل رسالة MEDLINK إلى القطاع الصحي.',
-      facts: [['المنصب', 'المدير التسويقي والشريك'], ['التخصص', 'التسويق والعلامة التجارية'], ['المجال', 'تطوير الأعمال والشراكات الصحية']],
-      photoAlt: 'حسين محمد عز الدين (Hussein Ez Alden)، المدير التسويقي والشريك في MEDLINK',
-      ticker: ['استراتيجية التسويق', 'العلامة التجارية', 'تطوير الأعمال', 'الشراكات', 'التسويق الرقمي', 'صناعة المحتوى', 'تجربة العملاء', 'علاقات المنشآت الصحية'],
+      role: 'الشريك المؤسس ومدير التسويق',
+      lead: 'شريك ومدير التسويق في MEDLINK، مسؤول عن تطوير الهوية التسويقية والاستراتيجية الرقمية، وبناء علاقات التواصل مع الأطباء والمراكز الطبية، والعمل على تعزيز حضور المنصة وتوسيع شبكة شركائها في القطاع الصحي.',
+      card: 'يطوّر الهوية التسويقية والاستراتيجية الرقمية، ويبني علاقات MEDLINK مع الأطباء والمراكز الطبية وشبكة شركائها.',
+      facts: [['المنصب', 'الشريك المؤسس ومدير التسويق'], ['التخصص', 'الهوية التسويقية والاستراتيجية الرقمية'], ['المجال', 'علاقات الأطباء والمراكز الطبية والشراكات']],
+      photoAlt: 'حسين محمد عز الدين (Hussein Ez Alden)، الشريك المؤسس ومدير التسويق في MEDLINK',
+      ticker: ['الهوية التسويقية', 'الاستراتيجية الرقمية', 'علاقات الأطباء', 'المراكز الطبية', 'حضور المنصة', 'شبكة الشركاء', 'صناعة المحتوى', 'تجربة العملاء'],
       storyTitle: 'تقنية عظيمة تستحق أن تُروى جيدًا',
       chapters: [
-        ['الرسالة', 'حسين محمد عز الدين شريك في MEDLINK ومديرها التسويقي، يقود استراتيجية العلامة التجارية ويحمل رسالتها إلى المستشفيات والعيادات والأطباء.'],
+        ['الرسالة', 'حسين محمد عز الدين شريك ومدير التسويق في MEDLINK، مسؤول عن تطوير الهوية التسويقية والاستراتيجية الرقمية، وبناء علاقات التواصل مع الأطباء والمراكز الطبية، والعمل على تعزيز حضور المنصة وتوسيع شبكة شركائها في القطاع الصحي.'],
         ['المنهج', 'يؤمن أن التقنية مهما بلغت قوتها لا تصنع أثرًا ما لم تُفهم، ولذلك يعمل على أن تصل قيمة MEDLINK بلغة واضحة وصادقة، وأن تُبنى علاقة كل منشأة صحية بالمنصة على الثقة والنتائج قبل الوعود.'],
         ['الشراكة', 'ويعمل جنبًا إلى جنب مع المؤسس، فيحوّل ما يُبنى تقنيًا إلى حضور يليق به في السوق: هوية متماسكة، ورسائل مدروسة، وشراكات تخدم القطاع الصحي على المدى الطويل.'],
       ],
       expTitle: 'من الفكرة إلى حضور يليق بها في السوق',
       expertise: [
-        ['target', 'استراتيجية التسويق والعلامة التجارية', 'هوية متماسكة ورسائل مدروسة تعبّر عن قيمة MEDLINK بوضوح.'],
-        ['people', 'تطوير الأعمال والشراكات', 'علاقات طويلة الأمد مع المستشفيات والعيادات والشركاء.'],
-        ['chart', 'التسويق الرقمي والمحتوى', 'حضور رقمي ومحتوى يشرح المنصة بلغة يفهمها القطاع الصحي.'],
-        ['heart', 'تجربة العملاء', 'أن تجد كل منشأة صحية شريكًا يصغي إليها ويرافقها بعد الإطلاق.'],
+        ['target', 'الهوية التسويقية', 'تطوير هوية MEDLINK التسويقية ورسائلها بما يعبّر عن قيمتها بوضوح.'],
+        ['chart', 'الاستراتيجية الرقمية', 'خطط رقمية ومحتوى يعززان حضور المنصة ويشرحانها بلغة القطاع الصحي.'],
+        ['people', 'علاقات الأطباء والمراكز الطبية', 'قنوات تواصل مباشرة وطويلة الأمد مع الأطباء والمراكز الطبية.'],
+        ['network', 'شبكة الشركاء', 'توسيع شبكة شركاء MEDLINK في القطاع الصحي وتعزيز حضورها.'],
       ],
     },
     en: {
-      title: 'Hussein Ez Alden — Chief Marketing Officer & Partner at MEDLINK | حسين محمد عز الدين',
-      kicker: 'Team — Partner',
+      title: 'Hussein Ez Alden — Co-Founder & Chief Marketing Officer of MEDLINK | حسين محمد عز الدين',
+      kicker: 'Team — Co-Founder',
       name: 'Hussein Ez Alden',
       altName: 'حسين محمد عز الدين',
-      role: 'Chief Marketing Officer & Partner',
-      lead: 'A partner at MEDLINK and its Chief Marketing Officer, leading the brand strategy and building the bridges between the platform and hospitals, clinics and doctors.',
-      card: 'Leads brand strategy and partnerships, and carries MEDLINK’s message to healthcare.',
-      facts: [['Role', 'CMO & Partner'], ['Discipline', 'Marketing & brand'], ['Field', 'Business development & healthcare partnerships']],
-      photoAlt: 'Hussein Ez Alden (حسين محمد عز الدين), Chief Marketing Officer and partner at MEDLINK',
-      ticker: ['Marketing strategy', 'Brand', 'Business development', 'Partnerships', 'Digital marketing', 'Content', 'Customer experience', 'Facility relationships'],
+      role: 'Co-Founder & Chief Marketing Officer',
+      lead: 'Co-founder and Chief Marketing Officer of MEDLINK, responsible for the marketing identity and digital strategy, building relationships with doctors and medical centres, and growing the platform’s presence and its network of partners across healthcare.',
+      card: 'Shapes the marketing identity and digital strategy, and builds MEDLINK’s relationships with doctors, medical centres and partners.',
+      facts: [['Role', 'Co-Founder & CMO'], ['Discipline', 'Marketing identity & digital strategy'], ['Field', 'Doctor, medical centre & partner relations']],
+      photoAlt: 'Hussein Ez Alden (حسين محمد عز الدين), co-founder and Chief Marketing Officer of MEDLINK',
+      ticker: ['Marketing identity', 'Digital strategy', 'Doctor relations', 'Medical centres', 'Platform presence', 'Partner network', 'Content', 'Customer experience'],
       storyTitle: 'Great technology deserves to be told well.',
       chapters: [
-        ['Message', 'Hussein Ez Alden is a partner at MEDLINK and its Chief Marketing Officer. He leads the brand strategy and carries its message to hospitals, clinics and doctors.'],
+        ['Message', 'Hussein Ez Alden is a co-founder of MEDLINK and its Chief Marketing Officer. He is responsible for the marketing identity and digital strategy, for building relationships with doctors and medical centres, and for growing the platform’s presence and its network of partners across healthcare.'],
         ['Method', 'He believes that technology, however powerful, makes no difference until it is understood. So he makes sure MEDLINK’s value reaches people in clear, honest language, and that every facility’s relationship with the platform is built on trust and results before promises.'],
         ['Partnership', 'Working side by side with the founder, he turns what is built in code into a presence that matches it in the market: a coherent identity, considered messaging, and partnerships that serve healthcare for the long term.'],
       ],
       expTitle: 'From an idea to the presence it deserves',
       expertise: [
-        ['target', 'Marketing & brand strategy', 'A coherent identity and considered messaging that state MEDLINK’s value clearly.'],
-        ['people', 'Business development & partnerships', 'Long-term relationships with hospitals, clinics and partners.'],
-        ['chart', 'Digital marketing & content', 'A digital presence and content that explain the platform in healthcare’s own language.'],
-        ['heart', 'Customer experience', 'Every facility finds a partner who listens, and stays with them after launch.'],
+        ['target', 'Marketing identity', 'Shaping MEDLINK’s marketing identity and messaging so its value comes across clearly.'],
+        ['chart', 'Digital strategy', 'Digital plans and content that grow the platform’s presence and explain it in healthcare’s own language.'],
+        ['people', 'Doctor & medical centre relations', 'Direct, long-term channels with doctors and medical centres.'],
+        ['network', 'Partner network', 'Growing MEDLINK’s network of partners across healthcare.'],
       ],
     },
   },
@@ -193,7 +193,7 @@ const ICONS: Record<IconName, ReactNode> = {
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.2" /></>,
   people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" /><circle cx="17" cy="9" r="2.6" /><path d="M16.2 14.1A5 5 0 0 1 21 19" /></>,
   chart: <><path d="M3.5 20.5h17" /><path d="M6 17v-4" /><path d="M10.5 17V9" /><path d="M15 17v-6" /><path d="M19.5 17V5" /></>,
-  heart: <><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20Z" /></>,
+  network: <><circle cx="12" cy="5" r="2.2" /><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="18" r="2.2" /><path d="M10.9 6.9 6.1 16" /><path d="m13.1 6.9 4.8 9.1" /><path d="M7.2 18h9.6" /></>,
 };
 function Icon({ name }: { name: IconName }) {
   return <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
