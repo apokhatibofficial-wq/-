@@ -28,7 +28,7 @@ const H = {
     },
     heroBody: 'مواعيد بلا انتظار، وملف طبي كامل لكل مريض، وحضور رقمي احترافي للطبيب. كل ذلك في منصة واحدة.',
     heroCta: 'اطلب عرضًا تجريبيًا', heroSecondary: 'تعرّف على الخدمات',
-    nav: { services: 'الخدمات', why: 'لماذا نحن', contact: 'تواصل معنا' },
+    nav: { services: 'الخدمات', why: 'لماذا نحن', team: 'الفريق', contact: 'تواصل معنا' },
     heroAlt: 'طبيبة تراجع ملفات المرضى على جهاز لوحي',
     teamAlt: 'طبيبان يراجعان سجلات طبية على جهاز لوحي',
     servicesTitle: 'خدماتنا',
@@ -84,7 +84,7 @@ const H = {
     },
     heroBody: 'Appointments without the wait, a complete medical record for every patient, and a professional online presence for every doctor, all in one platform.',
     heroCta: 'Request a demo', heroSecondary: 'Explore our services',
-    nav: { services: 'Services', why: 'Why us', contact: 'Contact' },
+    nav: { services: 'Services', why: 'Why us', team: 'Team', contact: 'Contact' },
     heroAlt: 'A doctor reviewing patient records on a tablet',
     teamAlt: 'Two doctors reviewing medical records on a tablet',
     servicesTitle: 'Our services',
@@ -131,7 +131,7 @@ const H = {
 
 const ORDER: ServiceId[] = ['booking', 'records', 'profile', 'pharmacy'];
 
-function Arrow() {
+export function Arrow() {
   return <svg className="hm-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
@@ -201,27 +201,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
   return (
     <div className={'hm' + (scrolled ? ' hm-scrolled' : '')} ref={root}>
-      <div className="hm-util">
-        <div className="hm-wrap hm-util-in">
-          <span dir="ltr">MEDLINK <i aria-hidden="true">◆</i> KHATIB TECHNICAL SOLUTIONS</span>
-          <a href="#contact">{t.nav.contact}</a>
-        </div>
-      </div>
-      <header className="hm-head">
-        <div className="hm-wrap hm-head-in">
-          <a href="/" aria-label="MEDLINK" className="hm-brand"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
-          <nav className="hm-nav" aria-label={t.servicesTitle}>
-            <a href="#services">{t.nav.services}</a>
-            <a href="#why">{t.nav.why}</a>
-            <a href="#contact">{t.nav.contact}</a>
-          </nav>
-          <div className="langs" role="group" aria-label="Language">
-            <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => onLang('ar')}>عربي</button>
-            <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => onLang('en')}>EN</button>
-          </div>
-          <a className="hm-head-cta" href="#contact">{t.heroCta}</a>
-        </div>
-      </header>
+      <SiteHeader lang={lang} onLang={onLang} />
 
       <main>
         <section className="hm-hero">
@@ -398,52 +378,100 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
         </section>
       </main>
 
-      <footer className="hm-foot">
-        <div className="hm-wrap">
-          <div className="hm-foot-top">
-            <div className="hm-foot-brand">
-              <span className="hm-foot-logo"><img src="/assets/medlink-logo.svg" alt="MEDLINK" /></span>
-              <p>{t.heroTitle}</p>
-            </div>
-            <div>
-              <h4>{t.footServices}</h4>
-              <ul>{ORDER.map((id) => <li key={id}><a href="#services" dir={id === 'records' ? 'ltr' : undefined}>{t.services[id].name}</a></li>)}</ul>
-            </div>
-            <div>
-              <h4>{t.footContact}</h4>
-              <ul>
-                <li><a href={`mailto:${EMAIL}`} dir="ltr">{EMAIL}</a></li>
-                {WHATSAPP && <li><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a></li>}
-                <li><a href="/privacy/">{t.privacy}</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4>{t.footLang}</h4>
-              <div className="hm-foot-lang" role="group" aria-label="Language">
-                <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => { onLang('ar'); window.scrollTo(0, 0); }}>العربية</button>
-                <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => { onLang('en'); window.scrollTo(0, 0); }}>English</button>
-              </div>
-            </div>
-          </div>
-          <p className="hm-wordmark" aria-hidden="true">MEDLINK</p>
-          <div className="hm-foot-bottom">
-            <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" className="hm-khatib" />
-            <a className="hm-credit" href="https://www.freepik.com" target="_blank" rel="noopener noreferrer">{t.credit}</a>
-            <span dir="ltr">{t.footer}</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} onLang={onLang} />
     </div>
   );
 }
 
-/** The page with its language: the visitor's saved choice (Turkish shows English), saved again when changed. */
-export function HomeRoot() {
+export type SitePage = 'home' | 'team';
+
+/** The site's header, shared by the home page and /team. On /team the section links go back to the home page. */
+export function SiteHeader({ lang, onLang, page = 'home' }: { lang: HomeLang; onLang: (l: HomeLang) => void; page?: SitePage }) {
+  const t = H[lang];
+  const base = page === 'home' ? '' : '/';
+  return (
+    <>
+  <div className="hm-util">
+    <div className="hm-wrap hm-util-in">
+      <span dir="ltr">MEDLINK <i aria-hidden="true">◆</i> KHATIB TECHNICAL SOLUTIONS</span>
+      <a href={base + '#contact'}>{t.nav.contact}</a>
+    </div>
+  </div>
+  <header className="hm-head">
+    <div className="hm-wrap hm-head-in">
+      <a href="/" aria-label="MEDLINK" className="hm-brand"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
+      <nav className="hm-nav" aria-label={t.servicesTitle}>
+        <a href={base + '#services'}>{t.nav.services}</a>
+        <a href={base + '#why'}>{t.nav.why}</a>
+        <a href="/team" aria-current={page === 'team' ? 'page' : undefined}>{t.nav.team}</a>
+        <a href={base + '#contact'}>{t.nav.contact}</a>
+      </nav>
+      <div className="langs" role="group" aria-label="Language">
+        <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => onLang('ar')}>عربي</button>
+        <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => onLang('en')}>EN</button>
+      </div>
+      <a className="hm-head-cta" href={base + '#contact'}>{t.heroCta}</a>
+    </div>
+  </header>
+    </>
+  );
+}
+
+export function SiteFooter({ lang, onLang, page = 'home' }: { lang: HomeLang; onLang: (l: HomeLang) => void; page?: SitePage }) {
+  const t = H[lang];
+  const base = page === 'home' ? '' : '/';
+  return (
+  <footer className="hm-foot">
+    <div className="hm-wrap">
+      <div className="hm-foot-top">
+        <div className="hm-foot-brand">
+          <span className="hm-foot-logo"><img src="/assets/medlink-logo.svg" alt="MEDLINK" /></span>
+          <p>{t.heroTitle}</p>
+        </div>
+        <div>
+          <h4>{t.footServices}</h4>
+          <ul>{ORDER.map((id) => <li key={id}><a href={base + '#services'} dir={id === 'records' ? 'ltr' : undefined}>{t.services[id].name}</a></li>)}</ul>
+        </div>
+        <div>
+          <h4>{t.footContact}</h4>
+          <ul>
+            <li><a href={`mailto:${EMAIL}`} dir="ltr">{EMAIL}</a></li>
+            {WHATSAPP && <li><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a></li>}
+            <li><a href="/team">{t.nav.team}</a></li>
+            <li><a href="/privacy/">{t.privacy}</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>{t.footLang}</h4>
+          <div className="hm-foot-lang" role="group" aria-label="Language">
+            <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => { onLang('ar'); window.scrollTo(0, 0); }}>العربية</button>
+            <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => { onLang('en'); window.scrollTo(0, 0); }}>English</button>
+          </div>
+        </div>
+      </div>
+      <p className="hm-wordmark" aria-hidden="true">MEDLINK</p>
+      <div className="hm-foot-bottom">
+        <img src="/assets/khatib-logo.svg" alt="KHATIB TECHNICAL SOLUTIONS" className="hm-khatib" />
+        <a className="hm-credit" href="https://www.freepik.com" target="_blank" rel="noopener noreferrer">{t.credit}</a>
+        <span dir="ltr">{t.footer}</span>
+      </div>
+    </div>
+  </footer>
+  );
+}
+
+/** The visitor's language for the site: their saved choice (Turkish shows English), saved again when changed. */
+export function useSiteLang(): [HomeLang, (l: HomeLang) => void] {
   const [lang, setLang] = useState<HomeLang>(() => (loadLang() === 'ar' ? 'ar' : 'en'));
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     saveLang(lang);
   }, [lang]);
+  return [lang, setLang];
+}
+
+export function HomeRoot() {
+  const [lang, setLang] = useSiteLang();
   return <Home lang={lang} onLang={setLang} />;
 }

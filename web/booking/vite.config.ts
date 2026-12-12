@@ -12,5 +12,6 @@ export default defineConfig({
     },
   },
   // Fonts stay separate files: the CSP allows fonts from the site itself only, not data: URLs.
-  build: { sourcemap: false, assetsInlineLimit: file => (file.endsWith('.woff2') || file.endsWith('.woff') ? false : undefined) },
+  // /team has its own HTML page so search engines read its title, description and profile data without running scripts.
+  build: { rollupOptions: { input: { main: 'index.html', team: 'team.html' } }, sourcemap: false, assetsInlineLimit: file => (file.endsWith('.woff2') || file.endsWith('.woff') ? false : undefined) },
 });
