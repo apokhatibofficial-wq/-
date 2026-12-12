@@ -167,13 +167,6 @@
 .tm-card:hover .tm-card-link .hm-arrow { transform: translateX(4px); }
 [dir='rtl'] .tm-card:hover .tm-card-link .hm-arrow { transform: scaleX(-1) translateX(4px); }
 
-/* Other team members on a profile */
-.tm-others-sec { background: #fff; padding-bottom: clamp(40px, 6vw, 80px); }
-.tm-others-sec .hm-eyebrow { display: flex; margin-bottom: 36px; }
-.tm-cards-row { grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); }
-.tm-cards-row .tm-card { flex-direction: row; align-items: stretch; }
-.tm-cards-row .tm-card-photo { width: 42%; flex: none; aspect-ratio: auto; min-height: 240px; }
-.tm-cards-row .tm-card-body { justify-content: center; }
 .tm-p { margin: 0 0 18px; font-size: 16.5px; line-height: 1.95; color: var(--muted); }
 
 /* Values */
@@ -215,8 +208,6 @@
   .tm-ticker { padding: 16px 0; }
   .tm-chapters li { grid-template-columns: 1fr; gap: 8px; }
   .tm-cards { grid-template-columns: 1fr; }
-  .tm-cards-row .tm-card { flex-direction: column; }
-  .tm-cards-row .tm-card-photo { width: 100%; aspect-ratio: 4 / 5; }
   .tm-ch-num { font-size: 42px; }
   .tm-exp { grid-template-columns: 1fr; }
   .tm-exp li, .tm-exp li:nth-child(3) { border-inline-start: 0; }

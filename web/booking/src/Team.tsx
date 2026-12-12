@@ -148,7 +148,6 @@ const C = {
     teamLead: 'خلف كل موعد يُحجز بسلاسة، وكل ملف طبي يُفتح في ثانية، فريق يؤمن أن التقنية الصحية يجب أن تكون دقيقة وآمنة وعربية في روحها.',
     leadersEyebrow: 'فريق القيادة',
     leadersTitle: 'القيادة',
-    othersEyebrow: 'بقية الفريق',
     valuesEyebrow: 'ما نلتزم به',
     valuesTitle: 'مبادئ تقود كل سطر نكتبه',
     values: [
@@ -172,7 +171,6 @@ const C = {
     teamLead: 'Behind every appointment booked without friction, and every medical record opened in a second, is a team that believes healthcare technology must be precise, secure and built for the people who use it.',
     leadersEyebrow: 'Leadership team',
     leadersTitle: 'Leadership',
-    othersEyebrow: 'Meet the rest of the team',
     valuesEyebrow: 'What we stand for',
     valuesTitle: 'Principles behind every line we write',
     values: [
@@ -290,16 +288,16 @@ function Cta({ lang }: { lang: HomeLang }) {
 }
 
 /** A person's card on the overview, linking to their profile. */
-function MemberCard({ p, lang, big }: { p: Person; lang: HomeLang; big?: boolean }) {
+function MemberCard({ p, lang }: { p: Person; lang: HomeLang }) {
   const t = p[lang];
   return (
-    <a className={'tm-card rv' + (big ? ' tm-card-big' : '')} href={`/team/${p.slug}`} onPointerMove={spot}>
+    <a className="tm-card tm-card-big rv" href={`/team/${p.slug}`} onPointerMove={spot}>
       <span className="tm-card-photo"><img src={p.photo} alt={t.photoAlt} width={1000} height={1000} loading="lazy" /></span>
       <span className="tm-card-body">
         <span className="tm-card-role">{t.role}</span>
         <span className="tm-card-name">{t.name}</span>
         <span className="tm-card-alt" lang={lang === 'ar' ? 'en' : 'ar'} dir={lang === 'ar' ? 'ltr' : 'rtl'}>{t.altName}</span>
-        {big && <span className="tm-card-line">{t.card}</span>}
+        <span className="tm-card-line">{t.card}</span>
         <span className="tm-card-link">{C[lang].profile}<Arrow /></span>
       </span>
     </a>
@@ -334,7 +332,7 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
               <h2>{c.leadersTitle}</h2>
             </div>
             <div className="tm-cards">
-              {PEOPLE.map((p) => <MemberCard key={p.slug} p={p} lang={lang} big />)}
+              {PEOPLE.map((p) => <MemberCard key={p.slug} p={p} lang={lang} />)}
             </div>
           </div>
         </section>
@@ -374,7 +372,6 @@ export function PersonPage({ person, lang, onLang }: { person: Person; lang: Hom
     });
     setChapter(best);
   });
-  const others = PEOPLE.filter((p) => p.slug !== person.slug);
 
   return (
     <div className={'hm tm' + (scrolled ? ' hm-scrolled' : '')} ref={root}>
@@ -463,15 +460,6 @@ export function PersonPage({ person, lang, onLang }: { person: Person; lang: Hom
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-
-        <section className="hm-section tm-others-sec">
-          <div className="hm-wrap">
-            <p className="hm-eyebrow rv">{c.othersEyebrow}</p>
-            <div className="tm-cards tm-cards-row">
-              {others.map((p) => <MemberCard key={p.slug} p={p} lang={lang} />)}
-            </div>
           </div>
         </section>
 
