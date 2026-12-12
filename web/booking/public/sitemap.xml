@@ -4,7 +4,16 @@
   <url>
     <loc>https://medlink.website/team</loc>
     <lastmod>2026-12-12</lastmod>
+    <image:image><image:loc>https://medlink.website/assets/team/team-og.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://medlink.website/team/abdulrahman-khatib</loc>
+    <lastmod>2026-12-12</lastmod>
     <image:image><image:loc>https://medlink.website/assets/team/abdulrahman-khatib.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://medlink.website/team/hussein-ez-alden</loc>
+    <lastmod>2026-12-12</lastmod>
     <image:image><image:loc>https://medlink.website/assets/team/hussein-ez-alden.webp</image:loc></image:image>
   </url>
   <url><loc>https://medlink.website/privacy/</loc><lastmod>2026-12-12</lastmod></url>
