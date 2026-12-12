@@ -6,6 +6,7 @@ import type { AppDeps } from "../http.ts";
 import { base64Url, decryptSecret, encryptSecret, newToken, randomBytes, tokenHash } from "../security.ts";
 import { Google, pkceChallenge, ProviderError, Supabase, type Tokens } from "./providers.ts";
 import { BootstrapSql, ClinicMigrations, CurrentClinicSchema, migrationSql, VersionSql } from "./schema.ts";
+import { ClinicUnavailable, pingClinic } from "./connection.ts";
 
 export type Provider = "supabase" | "google";
 export type SecretKind = "supabase_oauth" | "google_oauth" | "db_password";
@@ -29,6 +30,7 @@ export interface ClinicRow {
   supabase_region: string | null;
   supabase_status: string | null;
   schema_version: number;
+  db_host: string | null;
   drive_folder_id: string | null;
   drive_email: string | null;
   drive_used_bytes: number | null;
@@ -42,7 +44,7 @@ export interface ClinicRow {
 
 export const clinicSelect = (tx: Tx) => tx`
   SELECT c.id, c.name, c.owner_name, c.phone, c.email, c.supabase_org, c.supabase_ref, c.supabase_region, c.supabase_status,
-         c.schema_version, c.drive_folder_id, c.drive_email, c.drive_used_bytes, c.drive_limit_bytes, c.checked_at, c.last_error,
+         c.schema_version, c.db_host, c.drive_folder_id, c.drive_email, c.drive_used_bytes, c.drive_limit_bytes, c.checked_at, c.last_error,
          c.created_at,
          EXISTS (SELECT 1 FROM clinic_secrets s WHERE s.clinic_id = c.id AND s.kind = 'supabase_oauth') AS has_supabase,
          EXISTS (SELECT 1 FROM clinic_secrets s WHERE s.clinic_id = c.id AND s.kind = 'google_oauth') AS has_google
@@ -65,6 +67,7 @@ export function clinicDto(r: ClinicRow) {
       status: r.supabase_status,
       schemaVersion: r.schema_version,
       schemaCurrent: CurrentClinicSchema,
+      databaseLinked: r.db_host !== null,
       dashboardUrl: r.supabase_ref ? `https://supabase.com/dashboard/project/${r.supabase_ref}` : null,
     },
     drive: {
@@ -77,7 +80,7 @@ export function clinicDto(r: ClinicRow) {
     },
     checkedAt: r.checked_at?.toISOString() ?? null,
     lastError: r.last_error,
-    ready: schemaReady && r.drive_folder_id !== null && r.has_google && r.has_supabase && r.last_error === null,
+    ready: schemaReady && r.db_host !== null && r.drive_folder_id !== null && r.has_google && r.has_supabase && r.last_error === null,
   };
 }
 
@@ -89,7 +92,7 @@ export async function putSecret(d: AppDeps, tx: Tx, clinicId: string, kind: Secr
     ON CONFLICT (clinic_id, kind) DO UPDATE SET blob = excluded.blob, updated_at = now()`;
 }
 
-async function readSecret<T>(d: AppDeps, tx: Tx, clinicId: string, kind: SecretKind, lock: boolean): Promise<T | null> {
+export async function readSecret<T>(d: AppDeps, tx: Tx, clinicId: string, kind: SecretKind, lock: boolean): Promise<T | null> {
   const rows = lock
     ? await tx<{ blob: Uint8Array }[]>`SELECT blob FROM clinic_secrets WHERE clinic_id = ${clinicId} AND kind = ${kind} FOR UPDATE`
     : await tx<{ blob: Uint8Array }[]>`SELECT blob FROM clinic_secrets WHERE clinic_id = ${clinicId} AND kind = ${kind}`;
@@ -263,8 +266,18 @@ export async function checkClinic(d: AppDeps, clinicId: string): Promise<string 
         status = "RESTORING";
       }
       fields.supabase_status = status;
-      if (status === "ACTIVE_HEALTHY") fields.schema_version = await migrateClinic(d, clinicId, ref, token);
-      else if (["INIT_FAILED", "REMOVED", "RESTORE_FAILED", "PAUSE_FAILED"].includes(status)) errors.push("SUPABASE_" + status);
+      if (status === "ACTIVE_HEALTHY") {
+        fields.schema_version = await migrateClinic(d, clinicId, ref, token);
+        // Where the clinic panel connects, then a real connection with the stored password.
+        const host = await Supabase.poolerHost(f, token, ref);
+        await d.db.run(Scopes.system, (tx) => tx`UPDATE clinics SET db_host = ${host} WHERE id = ${clinicId}`);
+        try {
+          await pingClinic(d, clinicId);
+        } catch (e) {
+          if (e instanceof ClinicUnavailable) throw new ProviderError(e.code);
+          throw e;
+        }
+      } else if (["INIT_FAILED", "REMOVED", "RESTORE_FAILED", "PAUSE_FAILED"].includes(status)) errors.push("SUPABASE_" + status);
     });
   }
   if (c.has_google) {

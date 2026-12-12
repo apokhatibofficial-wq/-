@@ -13,7 +13,15 @@ export const CookieName = "__Host-medlink_session";
 export const DevCookieName = "medlink_session";
 export const CsrfHeader = "X-CSRF-Token";
 
-export const sessionCookieName = (secure: boolean) => (secure ? CookieName : DevCookieName);
+/** The clinic panel keeps its own session cookie, so signing in there does not end a console session in the same browser. */
+export const ClinicCookieName = "__Host-medlink_clinic";
+export const DevClinicCookieName = "medlink_clinic";
+
+export const sessionCookieName = (secure: boolean, clinicSite = false) =>
+  clinicSite ? (secure ? ClinicCookieName : DevClinicCookieName) : (secure ? CookieName : DevCookieName);
+
+/** True when the request comes from the clinic panel (its Origin header). */
+export const isClinicSite = (d: AppDeps, origin: string | undefined) => d.config.clinicWebUrl !== "" && origin === d.config.clinicWebUrl;
 export const csrfFor = (key: Uint8Array, sessionId: string) => hmac(key, "csrf:" + sessionId);
 
 type Handler = (c: Ctx) => Promise<Response> | Response;
@@ -126,7 +134,7 @@ export function createApp(d: AppDeps, modules: RouteModule[]): Hono<Env> {
       const header = c.req.header("authorization") ?? "";
       if (header.startsWith("Bearer ")) token = header.slice(7).trim();
       else {
-        token = getCookie(c, sessionCookieName(d.config.cookieSecure));
+        token = getCookie(c, sessionCookieName(d.config.cookieSecure, isClinicSite(d, c.req.header("origin"))));
         viaCookie = token !== undefined;
       }
       if (token && token.length <= 64) {

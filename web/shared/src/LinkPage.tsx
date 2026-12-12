@@ -79,7 +79,7 @@ export function LinkPage({ lang, onLang, audience }: { lang: Lang; onLang: (l: L
     return (
       <AuthShell lang={lang} onLang={onLang} audience={audience}>
         <h1>{t.linkTitles[info.purpose]}</h1>
-        <div role="status" className="alert alert-ok">{info.scope === 'company' ? t.linkDone : t.linkDoneHospital}</div>
+        <div role="status" className="alert alert-ok">{info.scope === 'hospital' ? t.linkDoneHospital : t.linkDone}</div>
         {here && <a className="btn btn-primary" href="/" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', textDecoration: 'none' }}>{t.goSignIn}</a>}
       </AuthShell>
     );

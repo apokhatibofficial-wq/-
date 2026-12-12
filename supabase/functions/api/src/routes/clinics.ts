@@ -8,6 +8,10 @@ import { anonymous, permission, route } from "../app.ts";
 import { audit, Scopes } from "../db.ts";
 import { body, type Ctx, deps, type Env, json, principal, requireJsonType, str } from "../http.ts";
 import { Ids } from "../security.ts";
+import { trySend } from "../email.ts";
+import { isUniqueViolation } from "../db.ts";
+import { Roles } from "../permissions.ts";
+import { inviteClinicUser, isEmail, listClinicUsers, sendUserLink } from "../users.ts";
 import { DefaultRegion, ProviderError, Regions, Supabase } from "../clinics/providers.ts";
 import {
   accessToken,
@@ -158,12 +162,14 @@ export function clinicRoutes(app: Hono<Env>) {
       const [row] = await tx<{ supabase_ref: string | null }[]>`SELECT supabase_ref FROM clinics WHERE id = ${id} FOR UPDATE`;
       if (!row) return "NOT_FOUND";
       if (row.supabase_ref !== null) return "CLINIC_HAS_SERVER";
+      const [{ accounts }] = await tx<{ accounts: boolean }[]>`SELECT EXISTS (SELECT 1 FROM users WHERE clinic_id = ${id}) AS accounts`;
+      if (accounts) return "CLINIC_HAS_ACCOUNTS";
       await tx`DELETE FROM clinics WHERE id = ${id}`;
       await audit(tx, p.userId, null, "clinic_delete", id);
       return "OK";
     });
     if (r === "NOT_FOUND") return err(c, r, 404);
-    if (r === "CLINIC_HAS_SERVER") return err(c, r, 409);
+    if (r === "CLINIC_HAS_SERVER" || r === "CLINIC_HAS_ACCOUNTS") return err(c, r, 409);
     return c.body(null, 204);
   });
 
@@ -226,5 +232,58 @@ export function clinicRoutes(app: Hono<Env>) {
       return providerFailure(c, e);
     }
     return json(c, { clinic: clinicDto((await one(c, id))!) });
+  });
+
+  // ---------------------------------------------------------------- clinic panel accounts (phase 2)
+  // The company creates the clinic manager's account; the manager then adds the rest of the clinic's team in the panel.
+  route(app, "GET", "/admin/clinics/:id/accounts", permission("ClinicsManage"), async (c) => {
+    const id = c.req.param("id")!;
+    if (!await one(c, id)) return err(c, "NOT_FOUND", 404);
+    const rows = await deps(c).db.run(Scopes.company, (tx) => listClinicUsers(tx, id));
+    return json(c, {
+      accounts: rows.map((u) => ({
+        id: u.id, email: u.email, displayName: u.display_name, role: u.role, status: u.status, has2fa: u.has2fa,
+        createdAt: u.created_at.toISOString(), lastSeenAt: u.last_seen_at?.toISOString() ?? null,
+      })),
+      panelUrl: deps(c).config.clinicWebUrl || null,
+    });
+  });
+
+  route(app, "POST", "/admin/clinics/:id/accounts", permission("ClinicsManage"), async (c) => {
+    const d = deps(c);
+    const p = principal(c);
+    const id = c.req.param("id")!;
+    if (!d.config.clinicWebUrl) return err(c, "NOT_CONFIGURED", 503);
+    const b = await body(c);
+    const email = (str(b, "email") ?? "").trim();
+    const displayName = (str(b, "displayName") ?? "").trim().replace(/\s+/g, " ");
+    if (!isEmail(email)) return err(c, "EMAIL_INVALID", 422);
+    if (displayName.length < 2 || displayName.length > 120) return err(c, "NAME_REQUIRED", 422);
+    if (!await one(c, id)) return err(c, "NOT_FOUND", 404);
+    let r;
+    try {
+      r = await d.db.run(Scopes.company, (tx) => inviteClinicUser(d, tx, id, email, displayName, Roles.clinicManager, p.userId));
+    } catch (e) {
+      if (isUniqueViolation(e)) return err(c, "EMAIL_TAKEN", 409);
+      throw e;
+    }
+    if (r.error !== null) return err(c, r.error, 409);
+    return json(c, { id: r.userId, emailSent: await trySend(d.email, r.mail) }, 201);
+  });
+
+  // A new activation or password-reset link, e.g. when the manager lost their phone (authenticator).
+  route(app, "POST", "/admin/clinics/:id/accounts/:user/link", permission("ClinicsManage"), async (c) => {
+    requireJsonType(c);
+    const d = deps(c);
+    const p = principal(c);
+    const id = c.req.param("id")!, userId = c.req.param("user")!;
+    const mail = await d.db.run(Scopes.company, async (tx) => {
+      const [u] = await tx<{ id: string; email: string; status: string }[]>`
+        SELECT id, email::text AS email, status FROM users WHERE id = ${userId} AND clinic_id = ${id} FOR UPDATE`;
+      if (!u || u.status === "disabled") return null;
+      return await sendUserLink(d, tx, { ...u, roles: [], department_ids: [], has2fa: false, created_at: new Date(), last_seen_at: null }, null, p);
+    });
+    if (mail === null) return err(c, "NOT_FOUND", 404);
+    return json(c, { status: "ok", emailSent: await trySend(d.email, mail) });
   });
 }

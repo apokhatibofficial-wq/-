@@ -1,6 +1,14 @@
 // An in-memory imitation of the Supabase Management API and Google (OAuth with PKCE, token refresh and rotation,
 // revocation, project states, SQL, Drive folders), for the clinic tests and local browser runs. No network.
+import postgres from "postgres";
 import { pkceChallenge } from "../src/clinics/providers.ts";
+
+/** A real database per fake project (see harness.ts clinicDbUrl), so the clinic schema runs on PostgreSQL. */
+function clinicDbUrl(ref: string): string {
+  const u = new URL(Deno.env.get("TEST_PG_URL")!);
+  u.pathname = "/mlc_" + ref;
+  return u.toString();
+}
 
 export class FakeCloud {
   // OAuth: issued codes (code → challenge, clinic), live tokens.
@@ -14,6 +22,8 @@ export class FakeCloud {
   applied = new Map<string, number[]>();
   queries: string[] = [];
   failQuery = false;
+  poolerRefused = false;
+  dbs = new Map<string, postgres.Sql>();
   /** The next project creation is refused with this (status, message), as Supabase explains a refusal. */
   createRefusal: { status: number; message: string } | null = null;
   orgs = [{ id: "org1", slug: "clinic-org", name: "Clinic Org" }];
@@ -114,6 +124,9 @@ export class FakeCloud {
         if (this.projects.size >= 2) return this.j({ message: "free project limit" }, 402);
         const ref = Array.from({ length: 20 }, () => "abcdefghijklmnopqrstuvwxyz"[Math.floor(Math.random() * 26)]).join("");
         this.projects.set(ref, { status: "COMING_UP", name: b.name, org: b.organization_slug, region: b.region_selection.code, dbPass: b.db_pass });
+        const admin = postgres(Deno.env.get("TEST_PG_URL")!, { max: 1, onnotice: () => {} });
+        await admin.unsafe(`CREATE DATABASE mlc_${ref}`);
+        await admin.end();
         return this.j({ id: ref, ref, organization_id: "org1", organization_slug: b.organization_slug, name: b.name, region: b.region_selection.code, created_at: new Date().toISOString(), status: "COMING_UP" }, 201);
       }
       const m = /^\/v1\/projects\/([a-z]{20})(\/.*)?$/.exec(url.pathname);
@@ -125,20 +138,39 @@ export class FakeCloud {
         p.status = "RESTORING";
         return this.j({});
       }
+      if (m[2] === "/config/database/pooler" && req.method === "GET") {
+        if (this.poolerRefused) return this.j({ message: "forbidden" }, 403);
+        return this.j([{
+          identifier: ref, database_type: "PRIMARY", is_using_scram_auth: true, db_user: `postgres.${ref}`,
+          db_host: "aws-0-eu-central-1.pooler.supabase.com", db_port: 6543, db_name: "postgres",
+          connection_string: "postgresql://postgres.[ref]:[YOUR-PASSWORD]@aws-0-eu-central-1.pooler.supabase.com:6543/postgres",
+          default_pool_size: 15, max_client_conn: 200, pool_mode: "transaction",
+        }]);
+      }
       if (m[2] === "/database/query" && req.method === "POST") {
         if (p.status !== "ACTIVE_HEALTHY") return this.j({ message: "not ready" }, 400);
         const q: string = JSON.parse(text).query;
         this.queries.push(q);
         const applied = this.applied.get(ref) ?? [];
         this.applied.set(ref, applied);
-        if (q.includes("SELECT coalesce(max(version), 0)")) return this.j([{ version: applied.length === 0 ? 0 : Math.max(...applied) }], 201);
         const ins = /INSERT INTO medlink\.schema_migrations \(version\) VALUES \((\d+)\)/.exec(q);
-        if (ins) {
-          if (this.failQuery) return this.j({ message: "syntax error" }, 400);
-          if (applied.includes(Number(ins[1]))) return this.j({ message: "duplicate key" }, 400);
-          applied.push(Number(ins[1]));
+        if (ins && this.failQuery) return this.j({ message: "syntax error" }, 400);
+        // Runs for real: one request is one implicit transaction, like the Management API.
+        let sql = this.dbs.get(ref);
+        if (!sql) {
+          sql = postgres(clinicDbUrl(ref), { max: 1, onnotice: () => {} });
+          this.dbs.set(ref, sql);
         }
-        return this.j([], 201);
+        let result: any;
+        try {
+          result = await sql.unsafe(q);
+        } catch (e) {
+          return this.j({ message: (e as Error).message }, 400);
+        }
+        if (ins) applied.push(Number(ins[1]));
+        // Several statements give one result each; the API answers with the rows of the last one.
+        const rows = Array.isArray(result) && result.length > 0 && Array.isArray(result[0]) && (result as any).count === undefined ? result.at(-1) : result;
+        return this.j([...rows], 201);
       }
       return this.j({ message: "not found" }, 404);
     }

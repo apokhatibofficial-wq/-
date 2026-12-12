@@ -7,6 +7,7 @@ import type { Config } from "../src/config.ts";
 import { connect, Db } from "../src/db.ts";
 import type { EmailMessage, EmailSender } from "../src/email.ts";
 import type { AppDeps } from "../src/http.ts";
+import type { ClinicConnector } from "../src/clinics/connection.ts";
 import { buildApp } from "../src/main.ts";
 import { base64Url, fromBase32, randomBytes, Totp, ulid } from "../src/security.ts";
 
@@ -82,7 +83,8 @@ export async function testConfig(o: ApiOptions = {}): Promise<Config> {
     emailFrom: "MEDLINK <no-reply@medlink.website>",
     adminWebUrl: "https://admin.medlink.website",
     hospitalWebUrl: "https://app.medlink.website",
-    corsOrigins: ["https://admin.medlink.website", "https://app.medlink.website", "https://medlink.website"],
+    clinicWebUrl: "https://clinic.medlink.website",
+    corsOrigins: ["https://admin.medlink.website", "https://app.medlink.website", "https://medlink.website", "https://clinic.medlink.website"],
     cookieSecure: true,
     proxySecret: "",
     jobsSecret: secret(),
@@ -102,6 +104,27 @@ export async function testConfig(o: ApiOptions = {}): Promise<Config> {
 
 export const appSql = connect(urls.appUrl, 4);
 
+/**
+ * Each fake clinic project gets a real database on the test server (mlc_<ref>): the fake Management API runs the clinic
+ * schema there, and the clinic panel connects there instead of the Supabase pooler.
+ */
+export function clinicDbUrl(ref: string): string {
+  if (!/^[a-z]{20}$/.test(ref)) throw new Error("bad ref");
+  const u = new URL(baseUrl!);
+  u.pathname = "/mlc_" + ref;
+  return u.toString();
+}
+
+const clinicPools = new Map<string, ReturnType<typeof connect>>();
+export const testClinicConnector: ClinicConnector = (i) => {
+  let sql = clinicPools.get(i.ref);
+  if (!sql) {
+    sql = connect(clinicDbUrl(i.ref), 3);
+    clinicPools.set(i.ref, sql);
+  }
+  return sql;
+};
+
 export interface Res {
   status: number;
   body: any;
@@ -110,6 +133,8 @@ export interface Res {
 
 /** A browser-like client: carries the session cookie and the CSRF header by hand. */
 export class Client {
+  /** Set to the clinic panel's origin to act as that site (its own session cookie). */
+  origin: string | null = null;
   sessionToken: string | null = null;
   csrf: string | null = null;
   lastSetCookie: string | null = null;
@@ -120,7 +145,9 @@ export class Client {
   async send(method: string, path: string, body?: unknown, opts: { csrf?: boolean; headers?: Record<string, string> } = {}): Promise<Res> {
     const headers = new Headers(opts.headers ?? {});
     if (body !== undefined) headers.set("content-type", "application/json");
-    if (this.sessionToken !== null) headers.set("cookie", "__Host-medlink_session=" + this.sessionToken);
+    const cookie = this.origin === "https://clinic.medlink.website" ? "__Host-medlink_clinic" : "__Host-medlink_session";
+    if (this.origin !== null && !headers.has("origin")) headers.set("origin", this.origin);
+    if (this.sessionToken !== null) headers.set("cookie", cookie + "=" + this.sessionToken);
     if ((opts.csrf ?? true) && this.csrf !== null) headers.set("X-CSRF-Token", this.csrf);
     if (!headers.has("x-medlink-client-ip")) headers.set("x-medlink-client-ip", this.ip);
     const res = await this.api.fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -129,8 +156,8 @@ export class Client {
       this.lastSetCookie = cookies.join("\n");
       for (const c of cookies) {
         const first = c.split(";")[0];
-        if (first.startsWith("__Host-medlink_session=")) {
-          const v = first.slice("__Host-medlink_session=".length);
+        if (first.startsWith(cookie + "=")) {
+          const v = first.slice(cookie.length + 1);
           this.sessionToken = v.length === 0 ? null : v;
         }
       }
@@ -173,7 +200,7 @@ export class TestApi {
   private readonly app: ReturnType<typeof buildApp>;
 
   private constructor(config: Config, now: () => Date, http?: typeof fetch) {
-    this.deps = { config, db: new Db(appSql), email: this.email, now, http };
+    this.deps = { config, db: new Db(appSql), email: this.email, now, http, clinicConnector: testClinicConnector };
     this.app = buildApp(this.deps);
   }
 

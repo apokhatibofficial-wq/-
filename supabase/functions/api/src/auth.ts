@@ -3,7 +3,7 @@
 import type { Config } from "./config.ts";
 import { audit, Db, Scopes, type Tx } from "./db.ts";
 import { type EmailMessage, linkEmail } from "./email.ts";
-import { CompanyRoles, type Principal, requiresTotp, Roles } from "./permissions.ts";
+import { ClinicRoles, CompanyRoles, type Principal, requiresTotp, Roles } from "./permissions.ts";
 import {
   base32,
   decryptSecret,
@@ -38,8 +38,8 @@ export const ScannerMaxAgeMs = 12 * HOUR;
 export const LinkValidityMin: Record<string, number> = { setup: 30, activation: 24 * 60, reset: 60 };
 
 export function idleFor(roles: readonly string[]): number {
-  return roles.some((r) => r === Roles.reception || r === Roles.scanner || r === Roles.doctor) &&
-      !roles.some((r) => r === Roles.hospAdmin || CompanyRoles.includes(r))
+  return roles.some((r) => r === Roles.reception || r === Roles.scanner || r === Roles.doctor || r === Roles.clinicDoctor || r === Roles.clinicReception) &&
+      !roles.some((r) => r === Roles.hospAdmin || r === Roles.clinicManager || CompanyRoles.includes(r))
     ? StaffIdleMs
     : AdminIdleMs;
 }
@@ -56,8 +56,9 @@ export type LoginResult =
 interface LoginRow {
   id: string;
   email: string;
-  scope: "company" | "hospital";
+  scope: "company" | "hospital" | "clinic";
   hospital_id: string | null;
+  clinic_id: string | null;
   password_hash: string | null;
   totp_secret_enc: Uint8Array | null;
   totp_last_step: number | null;
@@ -72,7 +73,7 @@ interface LoginRow {
 export async function login(d: Deps, email: string, password: string, totpCode: string | null, client: "web" | "windows"): Promise<LoginResult> {
   return await d.db.run(Scopes.system, async (tx) => {
     const [u] = await tx<LoginRow[]>`
-      SELECT u.id, u.email::text AS email, u.scope, u.hospital_id, u.password_hash, u.totp_secret_enc, u.totp_last_step, u.status,
+      SELECT u.id, u.email::text AS email, u.scope, u.hospital_id, u.clinic_id, u.password_hash, u.totp_secret_enc, u.totp_last_step, u.status,
              u.failed_attempts, u.locked_until,
              array(SELECT role FROM user_roles r WHERE r.user_id = u.id ORDER BY role) AS roles,
              h.status AS hospital_status, coalesce(h.staff_totp_required, false) AS staff_totp_required
@@ -105,7 +106,7 @@ export async function login(d: Deps, email: string, password: string, totpCode: 
              totp_last_step = coalesce(${step}::bigint, totp_last_step),
              password_hash = coalesce(${newHash}::text, password_hash), updated_at = now()
       WHERE id = ${u.id}`;
-    const { token, principal } = await createSession(d, tx, u.id, u.email, u.scope, u.hospital_id, u.roles, client);
+    const { token, principal } = await createSession(d, tx, u.id, u.email, u.scope, u.hospital_id, u.clinic_id, u.roles, client);
     await audit(tx, u.id, u.hospital_id, "login", u.id, { client });
     return { outcome: "ok", token, principal };
   });
@@ -123,15 +124,15 @@ async function fail(d: Deps, tx: Tx, u: LoginRow): Promise<LoginResult> {
   return { outcome: "invalid" };
 }
 
-async function createSession(d: Deps, tx: Tx, userId: string, email: string, scope: "company" | "hospital", hospitalId: string | null,
-  roles: string[], client: "web" | "windows"): Promise<{ token: string; principal: Principal }> {
+async function createSession(d: Deps, tx: Tx, userId: string, email: string, scope: Principal["scope"], hospitalId: string | null,
+  clinicId: string | null, roles: string[], client: "web" | "windows"): Promise<{ token: string; principal: Principal }> {
   const token = newToken();
   const id = Ids.session();
   const now = d.now().getTime();
   await tx`
     INSERT INTO sessions (id, user_id, token_hash, client, expires_at, absolute_expires_at)
     VALUES (${id}, ${userId}, ${await tokenHash(token)}, ${client}, ${new Date(now + idleFor(roles))}, ${new Date(now + maxAgeFor(roles))})`;
-  return { token, principal: { sessionId: id, userId, email, scope, hospitalId, roles, client, viaCookie: client === "web" } };
+  return { token, principal: { sessionId: id, userId, email, scope, hospitalId, clinicId, roles, client, viaCookie: client === "web" } };
 }
 
 /** Resolves a session token. Sliding idle expiry; suspended hospitals and inactive users are rejected. */
@@ -139,9 +140,9 @@ export async function validateSession(d: Deps, token: string, viaCookie: boolean
   return await d.db.run(Scopes.system, async (tx) => {
     const now = d.now();
     const [s] = await tx<
-      { id: string; user_id: string; email: string; scope: "company" | "hospital"; hospital_id: string | null; client: "web" | "windows"; last_seen_at: Date; roles: string[] }[]
+      { id: string; user_id: string; email: string; scope: Principal["scope"]; hospital_id: string | null; clinic_id: string | null; client: "web" | "windows"; last_seen_at: Date; roles: string[] }[]
     >`
-      SELECT s.id, s.user_id, u.email::text AS email, u.scope, u.hospital_id, s.client, s.last_seen_at,
+      SELECT s.id, s.user_id, u.email::text AS email, u.scope, u.hospital_id, u.clinic_id, s.client, s.last_seen_at,
              array(SELECT role FROM user_roles r WHERE r.user_id = u.id ORDER BY role) AS roles
       FROM sessions s
       JOIN users u ON u.id = s.user_id
@@ -153,7 +154,7 @@ export async function validateSession(d: Deps, token: string, viaCookie: boolean
       await tx`UPDATE sessions SET last_seen_at = ${now}, expires_at = least(${new Date(now.getTime() + idleFor(s.roles))}, absolute_expires_at)
                WHERE id = ${s.id}`;
     }
-    return { sessionId: s.id, userId: s.user_id, email: s.email, scope: s.scope, hospitalId: s.hospital_id, roles: s.roles, client: s.client, viaCookie };
+    return { sessionId: s.id, userId: s.user_id, email: s.email, scope: s.scope, hospitalId: s.hospital_id, clinicId: s.clinic_id, roles: s.roles, client: s.client, viaCookie };
   });
 }
 
@@ -180,7 +181,8 @@ export async function revokeHospitalSessions(tx: Tx, hospitalId: string, reason:
 
 /** The token goes in the URL fragment so it never reaches server logs or Referer headers. */
 export function linkUrl(config: Config, scope: string, token: string): string {
-  return (scope === "company" ? config.adminWebUrl : config.hospitalWebUrl) + "/link#t=" + token;
+  const base = scope === "company" ? config.adminWebUrl : scope === "clinic" ? config.clinicWebUrl : config.hospitalWebUrl;
+  return base + "/link#t=" + token;
 }
 
 /** Issues a single-use link and returns the email to send after the transaction commits. */

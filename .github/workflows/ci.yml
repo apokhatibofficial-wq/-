@@ -34,7 +34,7 @@ jobs:
           path: api/tests/**/TestResults/*.trx
 
   web:
-    # npm workspace: shared, admin (company console), hospital (hospital web), booking (patient site)
+    # npm workspace: shared, admin (company console), hospital (hospital web), clinic (clinic panel), booking (patient site)
     runs-on: ubuntu-24.04
     defaults:
       run:

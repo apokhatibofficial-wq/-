@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { api, ApiError, setCsrf, type Me } from './api';
-import { A, AH, whatsappUrl, type Audience, type Lang } from './text';
+import { A, AC, AH, whatsappUrl, type Audience, type Lang } from './text';
 import { LangPill } from './LangPill';
 
 type Props = { lang: Lang; onLang: (l: Lang) => void; onSignedIn: (me: Me, csrf: string | null) => void; audience: Audience };
@@ -19,7 +19,7 @@ export function errorText(t: (typeof A)['en'], e: unknown): string {
 }
 
 export function AuthShell({ lang, onLang, children, audience }: { lang: Lang; onLang: (l: Lang) => void; children: React.ReactNode; audience: Audience }) {
-  const t = audience === 'company' ? A[lang] : { ...A[lang], ...AH[lang] };
+  const t = audience === 'company' ? A[lang] : audience === 'clinic' ? { ...A[lang], ...AH[lang], ...AC[lang] } : { ...A[lang], ...AH[lang] };
   return (
     <div className="auth">
       <div className="auth-brand">
@@ -41,7 +41,7 @@ export function AuthShell({ lang, onLang, children, audience }: { lang: Lang; on
 
 export function SignIn({ lang, onLang, onSignedIn, audience }: Props) {
   const t = A[lang];
-  const h = AH[lang];
+  const h = audience === 'clinic' ? { ...AH[lang], ...AC[lang] } : AH[lang];
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);

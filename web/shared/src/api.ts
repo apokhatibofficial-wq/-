@@ -36,7 +36,7 @@ export async function api<T>(method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
 }
 
 export type Me = {
-  id: string; email: string; scope: 'company' | 'hospital'; hospitalId: string | null;
+  id: string; email: string; scope: 'company' | 'hospital' | 'clinic'; hospitalId: string | null; clinicId?: string | null;
   roles: string[]; permissions: string[];
 };
 
@@ -67,7 +67,7 @@ export type Reports = {
 };
 
 export type LinkInfo = {
-  purpose: 'setup' | 'activation' | 'reset'; scope: 'company' | 'hospital'; email: string; totpRequired: boolean;
+  purpose: 'setup' | 'activation' | 'reset'; scope: 'company' | 'hospital' | 'clinic'; email: string; totpRequired: boolean;
   totpUri: string | null; totpSecret: string | null; passwordMinLength: number;
 };
 

@@ -12,6 +12,8 @@ export interface Config {
   emailFrom: string;
   adminWebUrl: string;
   hospitalWebUrl: string;
+  /** The clinic panel (clinic.<domain>). Empty: clinic accounts cannot be invited yet. */
+  clinicWebUrl: string;
   corsOrigins: string[];
   cookieSecure: boolean;
   /**
@@ -111,6 +113,7 @@ export async function loadConfig(env: Env): Promise<Config> {
     emailFrom: req("EMAIL_FROM"),
     adminWebUrl: req("ADMIN_WEB_URL").replace(/\/+$/, ""),
     hospitalWebUrl: req("HOSPITAL_WEB_URL").replace(/\/+$/, ""),
+    clinicWebUrl: opt("CLINIC_WEB_URL", "").replace(/\/+$/, ""),
     corsOrigins: split(env.CORS_ORIGINS),
     cookieSecure: opt("COOKIE_SECURE", "true").toLowerCase() !== "false",
     proxySecret: opt("PROXY_SECRET", ""),

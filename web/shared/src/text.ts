@@ -159,7 +159,26 @@ export const AH = {
 export const SUPPORT_WHATSAPP = '4368181700732';
 export const whatsappUrl = (text: string) => 'https://wa.me/' + SUPPORT_WHATSAPP + '?text=' + encodeURIComponent(text);
 
-export type Audience = 'company' | 'hospital';
+export type Audience = 'company' | 'hospital' | 'clinic';
+
+/** Clinic panel sign-in copy (clinic.medlink.website): overrides AH for the clinic audience. */
+export const AC = {
+  ar: {
+    brandLine: 'سجل المريض الكامل لعيادتك: الزيارات والتشخيص والوصفات، محفوظ في خادم عيادتك الخاص.',
+    signInSub: 'استخدم حساب العيادة الذي أرسله لك مدير العيادة أو MEDLINK.',
+    staffHint: 'الأطباء والاستقبال: اطلب من مدير العيادة إرسال رابط إعادة تعيين من صفحة الفريق.',
+  },
+  en: {
+    brandLine: 'Your clinic’s complete patient record — visits, diagnoses and prescriptions — kept on your clinic’s own server.',
+    signInSub: 'Use the clinic account your clinic manager or MEDLINK sent you.',
+    staffHint: 'Doctors and reception: ask your clinic manager to send a reset link from the Team page.',
+  },
+  tr: {
+    brandLine: 'Kliniğinizin eksiksiz hasta kaydı — ziyaretler, tanılar ve reçeteler — kliniğinizin kendi sunucusunda.',
+    signInSub: 'Klinik yöneticinizin veya MEDLINK’in gönderdiği klinik hesabını kullanın.',
+    staffHint: 'Doktorlar ve resepsiyon: klinik yöneticinizden Ekip sayfasından sıfırlama bağlantısı isteyin.',
+  },
+};
 
 /** Users panel (company Team tab and hospital staff). */
 export const UT = {

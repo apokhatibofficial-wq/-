@@ -10,14 +10,19 @@ export const Roles = {
   reception: "reception",
   scanner: "scanner",
   doctor: "doctor",
+  clinicManager: "clinic_manager",
+  clinicDoctor: "clinic_doctor",
+  clinicReception: "clinic_reception",
 } as const;
 
 export const CompanyRoles: readonly string[] = [Roles.owner, Roles.support, Roles.viewer];
 export const HospitalRoles: readonly string[] = [Roles.hospAdmin, Roles.reception, Roles.scanner, Roles.doctor];
+/** Clinic panel accounts (clinic records, phase 2). */
+export const ClinicRoles: readonly string[] = [Roles.clinicManager, Roles.clinicDoctor, Roles.clinicReception];
 
-/** TOTP is mandatory for company users and hospital admins (BACKEND-SPEC §3). */
+/** TOTP is mandatory for company users, hospital admins and every clinic account (patients' records). */
 export function requiresTotp(roles: readonly string[]): boolean {
-  return roles.some((r) => CompanyRoles.includes(r) || r === Roles.hospAdmin);
+  return roles.some((r) => CompanyRoles.includes(r) || r === Roles.hospAdmin || ClinicRoles.includes(r));
 }
 
 /**
@@ -47,6 +52,18 @@ export const Permissions = [
   "DoctorProfilesManage",
   /** Clinic records (2026-12-09): register clinics and connect their own Supabase project and Google Drive. Owner only. */
   "ClinicsManage",
+  // Clinic panel (2026-12-12). Held only by clinic accounts.
+  /** Find and open patients, and see their allergies (always shown for safety). */
+  "ClinicPatientsRead",
+  /** Register patients and edit their details. */
+  "ClinicPatientsWrite",
+  /** Visits, diagnoses, prescriptions, medical history and medicines. */
+  "ClinicClinicalRead",
+  "ClinicClinicalWrite",
+  /** The clinic's staff accounts. */
+  "ClinicTeamManage",
+  /** What the clinic prints on prescriptions. */
+  "ClinicSettings",
 ] as const;
 
 export type Permission = typeof Permissions[number];
@@ -59,11 +76,24 @@ const Map: Record<string, Permission[]> = {
   reception: ["HospitalRead", "BookingsView", "CheckIn", "AttendanceCorrect"],
   scanner: ["HospitalRead", "CheckIn"],
   doctor: ["HospitalRead", "BookingsViewOwnDepartment"],
+  clinic_manager: ["ClinicPatientsRead", "ClinicPatientsWrite", "ClinicClinicalRead", "ClinicClinicalWrite", "ClinicTeamManage", "ClinicSettings"],
+  clinic_doctor: ["ClinicPatientsRead", "ClinicPatientsWrite", "ClinicClinicalRead", "ClinicClinicalWrite"],
+  clinic_reception: ["ClinicPatientsRead", "ClinicPatientsWrite"],
 };
 
-/** Permissions that only company users can hold; all others are hospital permissions. */
+/** Permissions that only company users can hold. */
 export function isCompanyPermission(p: Permission): boolean {
   return Permissions.indexOf(p) <= Permissions.indexOf("ManageTeam") || p === "DoctorProfilesManage" || p === "ClinicsManage";
+}
+
+/** Permissions that only clinic accounts can hold. */
+export function isClinicPermission(p: Permission): boolean {
+  return p.startsWith("Clinic") && p !== "ClinicsManage";
+}
+
+/** The account scope a permission belongs to. */
+export function permissionScope(p: Permission): "company" | "hospital" | "clinic" {
+  return isCompanyPermission(p) ? "company" : isClinicPermission(p) ? "clinic" : "hospital";
 }
 
 export function has(roles: readonly string[], p: Permission): boolean {
@@ -82,8 +112,9 @@ export interface Principal {
   sessionId: string;
   userId: string;
   email: string;
-  scope: "company" | "hospital";
+  scope: "company" | "hospital" | "clinic";
   hospitalId: string | null;
+  clinicId: string | null;
   roles: string[];
   client: "web" | "windows";
   viaCookie: boolean;

@@ -107,3 +107,35 @@ export async function sendUserLink(d: Deps, tx: Tx, u: UserRow, hospitalId: stri
   await audit(tx, actor.userId, hospitalId, "user_link", u.id, { purpose });
   return link.mail;
 }
+
+// ---------------------------------------------------------------- clinic accounts (clinic records, phase 2)
+export interface ClinicUserRow {
+  id: string;
+  email: string;
+  display_name: string;
+  status: string;
+  role: string;
+  has2fa: boolean;
+  created_at: Date;
+  last_seen_at: Date | null;
+}
+
+export async function listClinicUsers(tx: Tx, clinicId: string): Promise<ClinicUserRow[]> {
+  return await tx<ClinicUserRow[]>`
+    SELECT u.id, u.email::text AS email, coalesce(u.display_name, u.email::text) AS display_name, u.status,
+           (SELECT role FROM user_roles r WHERE r.user_id = u.id ORDER BY role LIMIT 1) AS role,
+           u.totp_secret_enc IS NOT NULL AS has2fa, u.created_at,
+           (SELECT max(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_seen_at
+    FROM users u WHERE u.clinic_id = ${clinicId} AND u.scope = 'clinic' ORDER BY u.created_at`;
+}
+
+export async function inviteClinicUser(d: Deps, tx: Tx, clinicId: string, email: string, displayName: string, role: string, actorId: string): Promise<InviteResult> {
+  const [{ taken }] = await tx<{ taken: boolean }[]>`SELECT EXISTS (SELECT 1 FROM users WHERE email = ${email}) AS taken`;
+  if (taken) return { error: "EMAIL_TAKEN" };
+  const id = Ids.user();
+  await tx`INSERT INTO users (id, scope, clinic_id, email, display_name) VALUES (${id}, 'clinic', ${clinicId}, ${email}, ${displayName})`;
+  await tx`INSERT INTO user_roles (user_id, role) VALUES (${id}, ${role})`;
+  const link = await issueLink(d, tx, id, "activation", actorId);
+  await audit(tx, actorId, null, "clinic_user_invite", id, { clinic: clinicId, role });
+  return { error: null, userId: id, mail: link.mail };
+}

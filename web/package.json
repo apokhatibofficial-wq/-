@@ -1,7 +1,7 @@
 {
   "name": "medlink-web",
   "private": true,
-  "workspaces": ["shared", "admin", "hospital", "booking"],
+  "workspaces": ["shared", "admin", "hospital", "booking", "clinic"],
   "scripts": {
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm test --workspaces --if-present",

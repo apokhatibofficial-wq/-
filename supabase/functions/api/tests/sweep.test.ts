@@ -3,6 +3,7 @@ import { isAnonymousPath } from "../src/app.ts";
 import { loadConfig } from "../src/config.ts";
 import { routeGuards } from "../src/http.ts";
 import { has } from "../src/permissions.ts";
+import { ulid } from "../src/security.ts";
 import { appSql, bookingHospital, CapturingEmail, type Client, newEmail, ownerSql, secrets, slot, staff, test, TestApi } from "./harness.ts";
 
 interface Ep {
@@ -48,6 +49,38 @@ const Expected: Record<string, string> = {
   "GET /admin/clinics/{id}/supabase/organizations": "ClinicsManage",
   "POST /admin/clinics/{id}/supabase/project": "ClinicsManage",
   "POST /admin/clinics/{id}/check": "ClinicsManage",
+  // Clinic panel (2026-12-12): clinic accounts only.
+  "GET /clinic/me": "ClinicPatientsRead",
+  "GET /clinic/overview": "ClinicPatientsRead",
+  "GET /clinic/patients": "ClinicPatientsRead",
+  "POST /clinic/patients": "ClinicPatientsWrite",
+  "GET /clinic/patients/{id}": "ClinicPatientsRead",
+  "PATCH /clinic/patients/{id}": "ClinicPatientsWrite",
+  "POST /clinic/patients/{id}/allergies": "ClinicClinicalWrite",
+  "POST /clinic/patients/{id}/conditions": "ClinicClinicalWrite",
+  "POST /clinic/patients/{id}/medications": "ClinicClinicalWrite",
+  "PATCH /clinic/patients/{id}/allergies/{item}": "ClinicClinicalWrite",
+  "PATCH /clinic/patients/{id}/conditions/{item}": "ClinicClinicalWrite",
+  "PATCH /clinic/patients/{id}/medications/{item}": "ClinicClinicalWrite",
+  "DELETE /clinic/patients/{id}/allergies/{item}": "ClinicClinicalWrite",
+  "DELETE /clinic/patients/{id}/conditions/{item}": "ClinicClinicalWrite",
+  "DELETE /clinic/patients/{id}/medications/{item}": "ClinicClinicalWrite",
+  "POST /clinic/patients/{id}/visits": "ClinicClinicalWrite",
+  "PATCH /clinic/patients/{id}/visits/{visit}": "ClinicClinicalWrite",
+  "POST /clinic/patients/{id}/prescriptions": "ClinicClinicalWrite",
+  "POST /clinic/patients/{id}/prescriptions/{rx}/void": "ClinicClinicalWrite",
+  "GET /clinic/drugs": "ClinicClinicalWrite",
+  "GET /clinic/settings": "ClinicPatientsRead",
+  "PUT /clinic/settings": "ClinicSettings",
+  "PATCH /clinic/profile": "ClinicPatientsRead",
+  "GET /clinic/team": "ClinicTeamManage",
+  "POST /clinic/team": "ClinicTeamManage",
+  "PATCH /clinic/team/{id}": "ClinicTeamManage",
+  "POST /clinic/team/{id}/link": "ClinicTeamManage",
+  "GET /clinic/activity": "ClinicTeamManage",
+  "GET /admin/clinics/{id}/accounts": "ClinicsManage",
+  "POST /admin/clinics/{id}/accounts": "ClinicsManage",
+  "POST /admin/clinics/{id}/accounts/{user}/link": "ClinicsManage",
   "GET /admin/doctors": "ViewReports",
   "POST /admin/doctors": "DoctorProfilesManage",
   "PATCH /admin/doctors/{id}": "DoctorProfilesManage",
@@ -116,7 +149,7 @@ const auditCount = async () => (await ownerSql<{ n: number }[]>`SELECT count(*):
 test("Acceptance 25: every endpoint declares who may call it; only the reviewed public ones are open", async () => {
   await TestApi.create();
   const eps = endpoints();
-  assertEquals(eps.length, 83);
+  assertEquals(eps.length, 114);
   for (const e of eps) {
     const isPublic = Public.includes(key(e));
     assert(isPublic || e.rule !== "anonymous", `${key(e)} has no access rule`);
@@ -138,7 +171,7 @@ test("Acceptance 2: without signing in, every non-public endpoint answers 401 an
     assertEquals(r.status, 401, `${key(e)} answered ${r.status} without a session`);
     n++;
   }
-  assertEquals(n, 68);
+  assertEquals(n, 99);
   // The scheduler's endpoint wants its own secret.
   assertEquals((await call(anon, endpoints().find((e) => e.rule === "jobs")!)).status, 403);
   assertEquals(await auditCount(), before);
@@ -157,6 +190,19 @@ test("Acceptance 25: every role is refused (403) on every endpoint whose permiss
   const { password, totpSecret } = await api.completeLink(CapturingEmail.tokenFrom(api.email.lastTo(docEmail)));
   clients.doctor = await api.signIn({ id: inv.body.id, email: docEmail, password, totpSecret });
   const scannerDevice = (await clients.scanner.post("/sync/devices", { name: "هاتف الماسح" })).body.deviceId;
+  // Clinic panel accounts (the clinic needs no server for the refusals: permissions are checked first).
+  const clinicId = (await owner.post("/admin/clinics", { name: "عيادة المسح" })).body.clinic.id;
+  for (const role of ["clinic_manager", "clinic_doctor", "clinic_reception"]) {
+    const email = newEmail(role);
+    const id = "usr_" + ulid();
+    await ownerSql`INSERT INTO users (id, scope, clinic_id, email, display_name) VALUES (${id}, 'clinic', ${clinicId}, ${email}, 'حساب اختبار')`;
+    await ownerSql`INSERT INTO user_roles (user_id, role) VALUES (${id}, ${role})`;
+    const [{ url }] = await ownerSql<{ url: string }[]>`SELECT medlink_issue_link(${id}, 'activation', 'https://clinic.medlink.website') AS url`;
+    const done = await api.completeLink(url.slice(url.indexOf("#t=") + 3));
+    const c = await api.signIn({ id, email, password: done.password, totpSecret: done.totpSecret });
+    clients[role] = c;
+  }
+  const clinicRoles = ["clinic_manager", "clinic_doctor", "clinic_reception"];
   const before = await auditCount();
   const all = endpoints();
   let refused = 0;
@@ -170,12 +216,12 @@ test("Acceptance 25: every role is refused (403) on every endpoint whose permiss
   }
   const company = ["owner", "support", "viewer"];
   const inside: [string, unknown, string[]][] = [
-    ["GET /admin/audit", undefined, ["viewer", "hosp_admin", "reception", "scanner", "doctor"]],
-    ["POST /hospital/bookings/{id}/attendance", { type: "arrived" }, [...company, "doctor"]],
+    ["GET /admin/audit", undefined, ["viewer", "hosp_admin", "reception", "scanner", "doctor", ...clinicRoles]],
+    ["POST /hospital/bookings/{id}/attendance", { type: "arrived" }, [...company, "doctor", ...clinicRoles]],
     ["POST /hospital/bookings/{id}/attendance", { type: "arrived", reason: "تصحيح للاختبار" }, [...company, "scanner", "doctor"]],
-    ["GET /sync/pull", undefined, [...company, "scanner"]],
-    ["GET /hospital/bookings", undefined, [...company, "scanner"]],
-    ["GET /hospital/bookings/{id}", undefined, [...company, "scanner"]],
+    ["GET /sync/pull", undefined, [...company, "scanner", ...clinicRoles]],
+    ["GET /hospital/bookings", undefined, [...company, "scanner", ...clinicRoles]],
+    ["GET /hospital/bookings/{id}", undefined, [...company, "scanner", ...clinicRoles]],
   ];
   for (const [k, body, roles] of inside) {
     let e = all.find((x) => key(x) === k)!;

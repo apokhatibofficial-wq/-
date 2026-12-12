@@ -2,12 +2,15 @@
 import type { Context, MiddlewareHandler } from "hono";
 import type { Deps } from "./auth.ts";
 import type { EmailSender } from "./email.ts";
-import { has, isCompanyPermission, type Permission, type Principal } from "./permissions.ts";
+import type { ClinicConnector } from "./clinics/connection.ts";
+import { has, type Permission, permissionScope, type Principal } from "./permissions.ts";
 
 export interface AppDeps extends Deps {
   email: EmailSender;
   /** Outgoing HTTP (Supabase Management API, Google). Tests pass a fake; production uses the global fetch. */
   http?: typeof fetch;
+  /** How the clinic panel reaches a clinic's own database (clinics/connection.ts). Tests point it at a local database. */
+  clinicConnector?: ClinicConnector;
 }
 
 export type Env = { Variables: { principal: Principal | null; deps: AppDeps; ip: string } };
@@ -112,7 +115,7 @@ export function require(permission: Permission): MiddlewareHandler<Env> {
   return async (c, next) => {
     const p = c.get("principal");
     if (!p) return error(c, "UNAUTHENTICATED", 401);
-    if (isCompanyPermission(permission) !== (p.scope === "company") || !has(p.roles, permission)) return error(c, "FORBIDDEN", 403);
+    if (permissionScope(permission) !== p.scope || !has(p.roles, permission)) return error(c, "FORBIDDEN", 403);
     await next();
   };
 }

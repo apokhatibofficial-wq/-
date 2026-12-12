@@ -1,0 +1,383 @@
+// The patient's file: identity, the allergy warning (always on top), the medical story in time order,
+// prescriptions, personal details, and the clinical summary beside it.
+import { useCallback, useEffect, useState } from 'react';
+import { ApiError } from '@medlink/shared/api';
+import { C, type Allergy, type Condition, type Medication, type PatientRecord, type Prescription, type Visit } from './api';
+import { usePanel } from './App';
+import { Icon } from './icons';
+import { Avatar, Confirm, Empty, Field, Skeleton, failure } from './ui';
+import { ageText, bmi, dateLong, dateShort, fileNo, phoneText, relativeDay, time, todayLocal } from './format';
+import { PatientForm } from './PatientForm';
+import { VisitComposer } from './VisitComposer';
+import { sig, type PaperData } from './Paper';
+
+type Tab = 'timeline' | 'prescriptions' | 'profile';
+
+export function PatientRecordPage({ id }: { id: string }) {
+  const { t, l, go, can, toast, print, me } = usePanel();
+  const [rec, setRec] = useState<PatientRecord | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>(can.clinical ? 'timeline' : 'profile');
+  const [editing, setEditing] = useState(false);
+  const [composer, setComposer] = useState<{ mode: 'visit' | 'rx'; visit?: Visit } | null>(null);
+  const [voiding, setVoiding] = useState<Prescription | null>(null);
+  const [reason, setReason] = useState('');
+
+  const load = useCallback(async () => {
+    try { setRec(await C.record(id)); } catch (e) {
+      setError(e instanceof ApiError && e.status === 404 ? t.noMatch : failure(t, e).text);
+    }
+  }, [id, t]);
+  useEffect(() => { void load(); }, [load]);
+
+  if (error) return <div className="cl-alert cl-alert-red"><Icon name="alert" />{error}</div>;
+  if (!rec) return <div className="cl-card"><Skeleton rows={5} /></div>;
+  const p = rec.patient;
+  const today = todayLocal();
+  const age = ageText(p.birthDate, today, l, p.birthDateEstimated);
+  const merge = (part: Partial<PatientRecord>) => setRec(r => (r ? { ...r, ...part } : r));
+  const printSettings = me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null };
+  const paper = (rx: Prescription): PaperData => ({
+    print: printSettings, doctorName: rx.doctorName, doctorTitle: rx.doctorTitle,
+    licenseNo: rx.doctorName === me.me.displayName ? me.me.licenseNo : null,
+    patient: p, issuedAt: rx.issuedAt, items: rx.items, notes: rx.notes,
+  });
+  const rxByVisit = new Map((rec.prescriptions ?? []).filter(r => r.visitId).map(r => [r.visitId!, r]));
+  const lastVitals = (rec.visits ?? []).find(v => Object.values(v.vitals).some(x => x != null))?.vitals ?? null;
+
+  async function doVoid() {
+    if (!voiding || !reason.trim()) return;
+    try {
+      const r = await C.voidRx(p.id, voiding.id, reason.trim());
+      merge({ prescriptions: (rec!.prescriptions ?? []).map(x => (x.id === r.prescription.id ? r.prescription : x)) });
+      setVoiding(null); setReason('');
+    } catch (e) { toast(failure(t, e).text); }
+  }
+
+  const tabs: { k: Tab; label: string; n?: number }[] = can.clinical
+    ? [{ k: 'timeline', label: t.tabs.timeline, n: rec.visits?.length }, { k: 'prescriptions', label: t.tabs.prescriptions, n: rec.prescriptions?.length }, { k: 'profile', label: t.tabs.profile }]
+    : [{ k: 'profile', label: t.tabs.profile }];
+
+  return (
+    <>
+      <button className="cl-crumb" onClick={() => go({ page: 'patients' })}><Icon name="back" size={16} className="cl-flip" />{t.nav.patients}</button>
+
+      <section className="cl-card cl-hero">
+        <Avatar id={p.id} name={p.fullName} size={76} />
+        <div className="cl-hero-id">
+          <div className="cl-eyebrow"><span className="cl-file">{t.file} {fileNo(p.fileNo)}</span>{p.lastVisitAt && <span>· {t.cols.last}: {relativeDay(p.lastVisitAt, l)}</span>}</div>
+          <h1 className="cl-hero-name">{p.fullName}</h1>
+          <div className="cl-facts">
+            {p.sex && <span><Icon name="user" size={15} />{p.sex === 'male' ? t.f.male : t.f.female}</span>}
+            {age && <span><Icon name="calendar" size={15} />{age}</span>}
+            {p.phone && <span><Icon name="phone" size={15} /><a className="cl-num" href={`tel:${p.phone}`} style={{ color: 'inherit', textDecoration: 'none' }}>{phoneText(p.phone)}</a></span>}
+            {p.bloodType && <span className="cl-blood">{p.bloodType}</span>}
+            <span><Icon name="stethoscope" size={15} /><span className="cl-num">{p.visitCount}</span> {t.cols.visits}</span>
+          </div>
+        </div>
+        <div className="cl-hero-actions">
+          {can.write && <button className="cl-btn cl-btn-ghost" onClick={() => setEditing(true)}><Icon name="edit" size={16} />{t.editInfo}</button>}
+          {can.chart && <button className="cl-btn cl-btn-ghost" onClick={() => setComposer({ mode: 'rx' })}><Icon name="rx" size={16} />{t.newRx}</button>}
+          {can.chart && <button className="cl-btn cl-btn-primary" onClick={() => setComposer({ mode: 'visit' })}><Icon name="plus" />{t.newVisit}</button>}
+        </div>
+      </section>
+
+      <AllergyBanner allergies={rec.allergies} patientId={p.id} onChange={merge} />
+
+      <div className={'cl-record' + (can.clinical ? '' : ' cl-record-solo')}>
+        <div style={{ minWidth: 0 }}>
+          <div className="cl-tabs" role="tablist">
+            {tabs.map(x => (
+              <button key={x.k} role="tab" aria-selected={tab === x.k} onClick={() => setTab(x.k)}>
+                {x.label}{x.n != null && <span className="cl-count cl-num">{x.n}</span>}
+              </button>
+            ))}
+          </div>
+
+          {!can.clinical && <div className="cl-alert cl-alert-blue" style={{ marginBottom: 16 }}><Icon name="lock" />{t.receptionOnly}</div>}
+
+          {tab === 'timeline' && can.clinical && (
+            (rec.visits ?? []).length === 0 ? (
+              <div className="cl-card"><Empty icon="stethoscope" action={can.chart ? <button className="cl-btn cl-btn-primary" onClick={() => setComposer({ mode: 'visit' })}><Icon name="plus" />{t.newVisit}</button> : undefined}>{t.timelineEmpty}</Empty></div>
+            ) : (
+              <div className="cl-timeline">
+                {rec.visits!.map(v => (
+                  <div key={v.id} className="cl-tl-item">
+                    <span className="cl-tl-dot" />
+                    <VisitCard v={v} rx={rxByVisit.get(v.id)} canEdit={can.chart && (v.doctorId === me.me.id || me.me.roles.includes('clinic_manager'))}
+                      onEdit={() => setComposer({ mode: 'visit', visit: v })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} />
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+
+          {tab === 'prescriptions' && can.clinical && (
+            (rec.prescriptions ?? []).length === 0 ? <div className="cl-card"><Empty icon="rx">{t.noRx}</Empty></div> : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {rec.prescriptions!.map(rx => <RxBox key={rx.id} rx={rx} onPrint={() => print(paper(rx))} onVoid={can.chart ? () => setVoiding(rx) : undefined} showDate />)}
+              </div>
+            )
+          )}
+
+          {tab === 'profile' && (
+            <section className="cl-card">
+              <header className="cl-card-head">
+                <h2 className="cl-card-title"><Icon name="user" />{t.tabs.profile}</h2>
+                {can.write && <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={() => setEditing(true)}><Icon name="edit" size={15} />{t.edit}</button>}
+              </header>
+              <div className="cl-dl">
+                <Item k={t.f.fullName} v={p.fullName} />
+                <Item k={t.f.birthDate} v={p.birthDate ? (p.birthDateEstimated ? age : `${dateLong(p.birthDate + 'T12:00:00', l)} · ${age}`) : null} />
+                <Item k={t.f.sex} v={p.sex ? (p.sex === 'male' ? t.f.male : t.f.female) : null} />
+                <Item k={t.f.blood} v={p.bloodType} num />
+                <Item k={t.f.phone} v={p.phone ? phoneText(p.phone) : null} num />
+                <Item k={t.f.phone2} v={p.phone2 ? phoneText(p.phone2) : null} num />
+                <Item k={t.f.nationalId} v={p.nationalId} num />
+                <Item k={t.f.marital} v={p.maritalStatus ? t.f[p.maritalStatus] : null} />
+                <Item k={t.f.occupation} v={p.occupation} />
+                <Item k={t.f.address} v={p.address} />
+                <Item k={t.f.notes} v={p.notes} wide />
+                <Item k={t.rxFile} v={fileNo(p.fileNo)} num />
+                <Item k={t.fileOpened} v={dateLong(p.createdAt, l)} />
+              </div>
+            </section>
+          )}
+        </div>
+
+        {can.clinical && (
+          <aside className="cl-aside">
+            <HistoryCard kind="conditions" patientId={p.id} rows={rec.conditions ?? []} onChange={merge} />
+            <HistoryCard kind="medications" patientId={p.id} rows={rec.medications ?? []} onChange={merge} />
+            <section className="cl-card">
+              <header className="cl-card-head"><h2 className="cl-card-title"><Icon name="heart" />{t.lastVitals}</h2></header>
+              {!lastVitals ? <div className="cl-sum-empty">{t.noVitals}</div> : (
+                <div className="cl-vitals-grid">
+                  <VCell label={t.vitals.bp} v={lastVitals.bpSys && lastVitals.bpDia ? `${lastVitals.bpSys}/${lastVitals.bpDia}` : null} unit={t.units.bp} />
+                  <VCell label={t.vitals.pulse} v={lastVitals.pulse} unit={t.units.pulse} />
+                  <VCell label={t.vitals.temp} v={lastVitals.tempC} unit={t.units.temp} />
+                  <VCell label={t.vitals.spo2} v={lastVitals.spo2} unit={t.units.spo2} />
+                  <VCell label={t.vitals.weight} v={lastVitals.weightKg} unit={t.units.weight} />
+                  <VCell label={t.vitals.bmi} v={bmi(lastVitals.weightKg, lastVitals.heightCm)} unit="" />
+                </div>
+              )}
+            </section>
+          </aside>
+        )}
+      </div>
+
+      {editing && <PatientForm patient={p} onClose={() => setEditing(false)} onSaved={np => { setEditing(false); merge({ patient: np }); toast(t.saved); }} />}
+      {composer && (
+        <VisitComposer patient={p} mode={composer.mode} visit={composer.visit} onClose={() => setComposer(null)}
+          onSaved={(_r, paperData) => { setComposer(null); toast(t.saved); void load(); if (paperData) print(paperData); }} />
+      )}
+      {voiding && (
+        <Confirm title={t.void} body={t.voidConfirm} confirm={t.void} cancel={t.cancel} danger onCancel={() => { setVoiding(null); setReason(''); }} onConfirm={doVoid}>
+          <Field label={t.voidReason}><input className="cl-input" value={reason} onChange={e => setReason(e.target.value)} autoFocus maxLength={300} /></Field>
+        </Confirm>
+      )}
+    </>
+  );
+}
+
+function Item({ k, v, num, wide }: { k: string; v: string | null | undefined; num?: boolean; wide?: boolean }) {
+  return (
+    <div style={wide ? { gridColumn: '1 / -1' } : undefined}>
+      <small>{k}</small>
+      <span style={{ color: v ? undefined : 'var(--cl-faint)' }}>{num && v ? <bdi className="cl-num">{v}</bdi> : v || '—'}</span>
+    </div>
+  );
+}
+
+function VCell({ label, v, unit }: { label: string; v: string | number | null; unit: string }) {
+  return <div><small>{label}</small><b>{v ?? '—'}{v != null && unit && <i>{unit}</i>}</b></div>;
+}
+
+function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid }: { v: Visit; rx?: Prescription; canEdit: boolean; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void }) {
+  const { t, l, can } = usePanel();
+  const vt = v.vitals;
+  const vit: { label: string; value: string; unit: string; high?: boolean }[] = [];
+  if (vt.bpSys && vt.bpDia) vit.push({ label: t.vitals.bp, value: `${vt.bpSys}/${vt.bpDia}`, unit: t.units.bp, high: vt.bpSys >= 140 || vt.bpDia >= 90 });
+  if (vt.pulse) vit.push({ label: t.vitals.pulse, value: String(vt.pulse), unit: t.units.pulse, high: vt.pulse > 100 });
+  if (vt.tempC) vit.push({ label: t.vitals.temp, value: String(vt.tempC), unit: t.units.temp, high: vt.tempC >= 37.8 });
+  if (vt.spo2) vit.push({ label: t.vitals.spo2, value: String(vt.spo2), unit: t.units.spo2, high: vt.spo2 < 94 });
+  if (vt.weightKg) vit.push({ label: t.vitals.weight, value: String(vt.weightKg), unit: t.units.weight });
+  if (vt.glucose) vit.push({ label: t.vitals.glucose, value: String(vt.glucose), unit: t.units.glucose, high: vt.glucose >= 200 });
+  const notes: [string, string | null][] = [[t.sections.complaint, v.complaint], [t.sections.history, v.history], [t.sections.examination, v.examination], [t.sections.plan, v.plan]];
+  return (
+    <article className="cl-card cl-visit">
+      <header className="cl-visit-head">
+        <span className="cl-visit-date">{dateLong(v.visitAt, l)}</span>
+        <span className="cl-visit-doc cl-num">{time(v.visitAt, l)}</span>
+        {v.doctorName && <span className="cl-visit-doc"><Icon name="stethoscope" size={14} />{v.doctorName}</span>}
+        {v.edited && <span className="cl-badge cl-badge-grey">{t.edited}</span>}
+        {canEdit && <button className="cl-btn cl-btn-quiet cl-btn-sm" style={{ marginInlineStart: 'auto' }} onClick={onEdit}><Icon name="edit" size={15} />{t.edit}</button>}
+      </header>
+      <div className="cl-visit-body">
+        {v.diagnosis && <div className="cl-dx"><small>{t.sections.diagnosis}</small><span>{v.diagnosis}</span></div>}
+        {vit.length > 0 && (
+          <div className="cl-vitals">
+            {vit.map(x => <span key={x.label} className="cl-vital" data-flag={x.high ? 'high' : undefined}>{x.label} <b className="cl-num">{x.value}</b>{x.unit}</span>)}
+          </div>
+        )}
+        {notes.filter(([, x]) => x).map(([k, x]) => <div key={k} className="cl-note"><small>{k}</small><p>{x}</p></div>)}
+        {rx && <RxBox rx={rx} onPrint={() => onPrint(rx)} onVoid={can.chart ? () => onVoid(rx) : undefined} />}
+        {v.followUp && (
+          <div className="cl-alert cl-alert-blue" style={{ padding: '8px 12px', fontSize: 13.5 }}>
+            <Icon name="calendar" size={16} />{t.followUp}: <b>{dateLong(v.followUp + 'T12:00:00', l)}</b>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function RxBox({ rx, onPrint, onVoid, showDate }: { rx: Prescription; onPrint: () => void; onVoid?: () => void; showDate?: boolean }) {
+  const { t, l } = usePanel();
+  return (
+    <div className={'cl-rx' + (showDate ? ' cl-card' : '')} data-voided={rx.voided}>
+      <div className="cl-rx-head">
+        <span className="rx">℞</span>
+        <span>{showDate ? dateShort(rx.issuedAt, l) : t.rxTitle}{rx.doctorName && ` · ${rx.doctorName}`}</span>
+        {rx.voided && <span className="cl-badge cl-badge-red">{t.voided}{rx.voidReason && `: ${rx.voidReason}`}</span>}
+        {!rx.voided && (
+          <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 4 }}>
+            {onVoid && <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={onVoid} style={{ color: 'var(--cl-muted)' }}><Icon name="ban" size={15} /><span className="cl-hide-sm">{t.void}</span></button>}
+            <button className="cl-btn cl-btn-ghost cl-btn-sm" onClick={onPrint}><Icon name="print" size={15} />{t.print}</button>
+          </span>
+        )}
+      </div>
+      <ol className="cl-rx-items">
+        {rx.items.map((i, n) => (
+          <li key={n}><div><div className="cl-rx-drug"><bdi>{i.drug}</bdi></div>{sig(i) && <div className="cl-rx-sig">{sig(i)}</div>}{i.instructions && <div className="cl-rx-sig">{i.instructions}</div>}</div></li>
+        ))}
+      </ol>
+      {rx.notes && <div style={{ padding: '0 14px 10px 48px', fontSize: 13, color: 'var(--cl-muted)' }}>{rx.notes}</div>}
+    </div>
+  );
+}
+
+function AllergyBanner({ allergies, patientId, onChange }: { allergies: Allergy[]; patientId: string; onChange: (r: Partial<PatientRecord>) => void }) {
+  const { t, can, toast } = usePanel();
+  const [adding, setAdding] = useState(false);
+  const [v, setV] = useState({ substance: '', reaction: '', severity: 'unknown' as Allergy['severity'] });
+  const [manage, setManage] = useState(false);
+  async function add() {
+    if (!v.substance.trim()) return;
+    try {
+      onChange(await C.addHistory(patientId, 'allergies', { substance: v.substance.trim(), reaction: v.reaction.trim() || null, severity: v.severity }));
+      setV({ substance: '', reaction: '', severity: 'unknown' }); setAdding(false);
+    } catch (e) { toast(failure(t, e).text); }
+  }
+  async function remove(a: Allergy) {
+    try { onChange(await C.removeHistory(patientId, 'allergies', a.id)); } catch (e) { toast(failure(t, e).text); }
+  }
+  const form = adding && (
+    <div className="cl-card cl-allergy-form" style={{ padding: 14, display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1.4fr) minmax(0,1fr) auto', gap: 10, alignItems: 'end' }}>
+      <Field label={t.substance}><input className="cl-input" value={v.substance} onChange={e => setV({ ...v, substance: e.target.value })} autoFocus maxLength={120} onKeyDown={e => { if (e.key === 'Enter') void add(); }} /></Field>
+      <Field label={t.reaction} hint={t.f.optional}><input className="cl-input" value={v.reaction} onChange={e => setV({ ...v, reaction: e.target.value })} maxLength={200} /></Field>
+      <Field label={t.severityLabel}>
+        <select className="cl-select" value={v.severity} onChange={e => setV({ ...v, severity: e.target.value as Allergy['severity'] })}>
+          {(['severe', 'moderate', 'mild', 'unknown'] as const).map(s => <option key={s} value={s}>{t.severity[s]}</option>)}
+        </select>
+      </Field>
+      <div style={{ display: 'flex', gap: 6 }}>
+        <button className="cl-btn cl-btn-ghost" onClick={() => setAdding(false)}>{t.cancel}</button>
+        <button className="cl-btn cl-btn-primary" onClick={add} disabled={!v.substance.trim()}>{t.add}</button>
+      </div>
+    </div>
+  );
+  if (allergies.length === 0) return (
+    <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <span className="cl-noallergy"><Icon name="shield" size={17} />{t.noAllergies}</span>
+        {can.chart && !adding && <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={() => setAdding(true)}><Icon name="plus" size={15} />{t.addAllergy}</button>}
+      </div>
+      {form}
+    </>
+  );
+  return (
+    <>
+      <div className="cl-allergy" role="alert">
+        <span className="cl-allergy-ico"><Icon name="alert" size={19} /></span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <b>{t.allergyAlert}</b>
+          <div className="cl-allergy-items">
+            {allergies.map(a => (
+              <span key={a.id}>
+                <strong><bdi>{a.substance}</bdi></strong>
+                {a.reaction && <span style={{ opacity: .85 }}>({a.reaction})</span>}
+                <em data-s={a.severity}>{t.severity[a.severity]}</em>
+                {manage && <button className="cl-icon-btn" style={{ width: 24, height: 24, color: 'inherit' }} onClick={() => remove(a)} aria-label={t.remove}><Icon name="x" size={14} /></button>}
+              </span>
+            ))}
+          </div>
+        </div>
+        {can.chart && (
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button className="cl-btn cl-btn-sm cl-btn-danger" onClick={() => setManage(!manage)}>{manage ? t.done : t.edit}</button>
+            <button className="cl-btn cl-btn-sm cl-btn-danger" onClick={() => setAdding(true)}><Icon name="plus" size={15} /><span className="cl-hide-sm">{t.add}</span></button>
+          </div>
+        )}
+      </div>
+      {form}
+    </>
+  );
+}
+
+function HistoryCard({ kind, patientId, rows, onChange }: { kind: 'conditions' | 'medications'; patientId: string; rows: (Condition | Medication)[]; onChange: (r: Partial<PatientRecord>) => void }) {
+  const { t, can, toast } = usePanel();
+  const [adding, setAdding] = useState(false);
+  const [a, setA] = useState('');
+  const [b, setB] = useState('');
+  const [k, setK] = useState<Condition['kind']>('chronic');
+  const isCond = kind === 'conditions';
+  async function add() {
+    if (!a.trim()) return;
+    const body = isCond ? { kind: k, title: a.trim(), since: b.trim() || null } : { name: a.trim(), dose: b.trim() || null };
+    try { onChange(await C.addHistory(patientId, kind, body)); setA(''); setB(''); setAdding(false); } catch (e) { toast(failure(t, e).text); }
+  }
+  async function remove(id: string) {
+    try { onChange(await C.removeHistory(patientId, kind, id)); } catch (e) { toast(failure(t, e).text); }
+  }
+  return (
+    <section className="cl-card">
+      <header className="cl-card-head">
+        <h2 className="cl-card-title"><Icon name={isCond ? 'history' : 'pill'} />{isCond ? t.conditions : t.meds}</h2>
+        {can.chart && !adding && <button className="cl-icon-btn" onClick={() => setAdding(true)} aria-label={t.add}><Icon name="plus" /></button>}
+      </header>
+      {rows.length === 0 && !adding && <div className="cl-sum-empty">{isCond ? t.noConditions : t.noMeds}</div>}
+      {rows.length > 0 && (
+        <ul className="cl-sum-list">
+          {rows.map(r => {
+            const c = r as Condition, m = r as Medication;
+            return (
+              <li key={r.id} style={{ opacity: r.active ? 1 : .55 }}>
+                <span className="cl-sum-main">
+                  <b><bdi>{isCond ? c.title : m.name}</bdi></b>
+                  <small>{isCond ? [t.kinds[c.kind], c.since && `${t.since} ${c.since}`].filter(Boolean).join(' · ') : [m.dose, m.frequency, !m.active && t.stopped].filter(Boolean).join(' · ')}</small>
+                </span>
+                {can.chart && <button className="cl-icon-btn" onClick={() => remove(r.id)} aria-label={t.remove}><Icon name="trash" size={15} /></button>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {adding && (
+        <div className="cl-mini-form">
+          {isCond && (
+            <div className="cl-chips">
+              {(['chronic', 'past', 'surgical', 'family'] as const).map(x => <button key={x} className="cl-chip" aria-pressed={k === x} onClick={() => setK(x)}>{t.kinds[x]}</button>)}
+            </div>
+          )}
+          <input className="cl-input" value={a} onChange={e => setA(e.target.value)} placeholder={isCond ? t.title : t.drug} autoFocus onKeyDown={e => { if (e.key === 'Enter') void add(); }} />
+          <input className="cl-input" value={b} onChange={e => setB(e.target.value)} placeholder={isCond ? t.since : t.dose} onKeyDown={e => { if (e.key === 'Enter') void add(); }} />
+          <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+            <button className="cl-btn cl-btn-ghost cl-btn-sm" onClick={() => setAdding(false)}>{t.cancel}</button>
+            <button className="cl-btn cl-btn-primary cl-btn-sm" onClick={add} disabled={!a.trim()}>{t.add}</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,867 @@
+// The clinic panel (clinic.<domain>), clinic records phase 2: patients, visits, prescriptions, medical history,
+// allergies and medicines, the clinic's team and its print settings. Every record is read from and written to the
+// clinic's OWN database (clinics/connection.ts); MEDLINK's database keeps only the staff accounts.
+//
+// Who may do what (owner can change it later): the manager does everything; a doctor works on patients and their
+// medical records; reception registers and finds patients and sees their allergies, but not visits or prescriptions.
+import type { Hono } from "hono";
+import { permission, route } from "../app.ts";
+import { revokeUserSessions } from "../auth.ts";
+import { audit, isUniqueViolation, Scopes, type Tx } from "../db.ts";
+import { trySend } from "../email.ts";
+import { body, type Ctx, deps, type Env, json, principal, requireJsonType } from "../http.ts";
+import { has, type Principal, Roles } from "../permissions.ts";
+import { ClinicUnavailable, onClinic } from "../clinics/connection.ts";
+import { date, flag, instant, Invalid, isUuid, line, list, num, object, oneOf, phone, text } from "../clinics/fields.ts";
+import { foldSearch, patientSearchText, searchTerms } from "../clinics/text.ts";
+import { type ClinicUserRow, inviteClinicUser, isEmail, listClinicUsers, sendUserLink } from "../users.ts";
+
+type CTx = Tx;
+const err = (c: Ctx, code: string, status: number, extra: Record<string, unknown> = {}) => json(c, { error: code, ...extra }, status);
+
+const ClinicRoleList = [Roles.clinicManager, Roles.clinicDoctor, Roles.clinicReception] as const;
+
+/** Runs a handler and turns the clinic-specific failures into answers the panel understands. */
+async function guarded(c: Ctx, work: () => Promise<Response>): Promise<Response> {
+  try {
+    return await work();
+  } catch (e) {
+    if (e instanceof Invalid) return err(c, e.code === "INVALID" ? "INVALID" : e.code, 422, { field: e.field });
+    if (e instanceof ClinicUnavailable) return err(c, e.code, 503);
+    throw e;
+  }
+}
+
+function clinicOf(c: Ctx): { p: Principal; clinicId: string } {
+  const p = principal(c);
+  if (p.scope !== "clinic" || !p.clinicId) throw new Error("clinic route without a clinic principal");
+  return { p, clinicId: p.clinicId };
+}
+
+interface Actor {
+  id: string;
+  name: string;
+  title: string | null;
+}
+
+/** The caller's name (from MEDLINK's accounts) copied into the clinic's staff list, so its records name their author. */
+async function actor(c: Ctx, tx: CTx): Promise<Actor> {
+  const { p, clinicId } = clinicOf(c);
+  const [u] = await deps(c).db.run(Scopes.clinic(clinicId), (t) => t<{ display_name: string | null }[]>`
+    SELECT display_name FROM users WHERE id = ${p.userId}`);
+  const name = (u?.display_name ?? p.email).slice(0, 120);
+  const role = p.roles.find((r) => (ClinicRoleList as readonly string[]).includes(r)) ?? Roles.clinicReception;
+  const [s] = await tx<{ title: string | null }[]>`
+    INSERT INTO medlink.staff (user_id, display_name, role) VALUES (${p.userId}, ${name}, ${role})
+    ON CONFLICT (user_id) DO UPDATE SET display_name = excluded.display_name, role = excluded.role, active = true,
+      updated_at = CASE WHEN medlink.staff.display_name IS DISTINCT FROM excluded.display_name OR medlink.staff.role IS DISTINCT FROM excluded.role
+                        THEN now() ELSE medlink.staff.updated_at END
+    RETURNING title`;
+  return { id: p.userId, name, title: s?.title ?? null };
+}
+
+async function activity(tx: CTx, a: Actor, action: string, patientId: string | null, target: string | null = null) {
+  await tx`INSERT INTO medlink.activity (actor_id, actor_name, action, patient_id, target)
+           VALUES (${a.id}, ${a.name}, ${action}, ${patientId}, ${target})`;
+}
+
+// ---------------------------------------------------------------- patients
+interface PatientRow {
+  id: string;
+  file_no: number;
+  full_name: string;
+  sex: string | null;
+  birth_date: string | null;
+  birth_date_estimated: boolean;
+  phone: string | null;
+  phone2: string | null;
+  national_id: string | null;
+  address: string | null;
+  occupation: string | null;
+  marital_status: string | null;
+  blood_type: string | null;
+  notes: string | null;
+  created_at: Date;
+  updated_at: Date;
+  last_visit_at: Date | null;
+  visit_count: number;
+  allergy_count: number;
+}
+
+const patientSelect = (tx: CTx) => tx`
+  SELECT p.id, p.file_no, p.full_name, p.sex, to_char(p.birth_date, 'YYYY-MM-DD') AS birth_date, p.birth_date_estimated,
+         p.phone, p.phone2, p.national_id, p.address, p.occupation, p.marital_status, p.blood_type, p.notes,
+         p.created_at, p.updated_at,
+         (SELECT max(v.visit_at) FROM medlink.visits v WHERE v.patient_id = p.id) AS last_visit_at,
+         (SELECT count(*) FROM medlink.visits v WHERE v.patient_id = p.id)::int AS visit_count,
+         (SELECT count(*) FROM medlink.allergies a WHERE a.patient_id = p.id)::int AS allergy_count
+  FROM medlink.patients p`;
+
+const patientDto = (r: PatientRow) => ({
+  id: r.id,
+  fileNo: r.file_no,
+  fullName: r.full_name,
+  sex: r.sex,
+  birthDate: r.birth_date,
+  birthDateEstimated: r.birth_date_estimated,
+  phone: r.phone,
+  phone2: r.phone2,
+  nationalId: r.national_id,
+  address: r.address,
+  occupation: r.occupation,
+  maritalStatus: r.marital_status,
+  bloodType: r.blood_type,
+  notes: r.notes,
+  createdAt: r.created_at.toISOString(),
+  updatedAt: r.updated_at.toISOString(),
+  lastVisitAt: r.last_visit_at?.toISOString() ?? null,
+  visitCount: r.visit_count,
+  allergyCount: r.allergy_count,
+});
+
+const Sexes = ["male", "female"] as const;
+const Marital = ["single", "married", "divorced", "widowed"] as const;
+const BloodTypes = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+
+function parsePatient(b: Record<string, unknown>, today: string) {
+  const fullName = line(b, "fullName", 120, true)!;
+  if (fullName.length < 2) throw new Invalid("fullName");
+  let birthDate = date(b, "birthDate", "1900-01-01", today);
+  let estimated = false;
+  const age = num(b, "ageYears", 0, 120);
+  if (birthDate === null && age !== null) {
+    // Age only (common at the front desk): 1 January of the birth year, marked as an estimate.
+    birthDate = `${Number(today.slice(0, 4)) - age}-01-01`;
+    estimated = true;
+  } else if (birthDate !== null) estimated = flag(b, "birthDateEstimated") ?? false;
+  return {
+    fullName,
+    sex: oneOf(b, "sex", Sexes),
+    birthDate,
+    estimated,
+    phone: phone(b, "phone"),
+    phone2: phone(b, "phone2"),
+    nationalId: line(b, "nationalId", 40),
+    address: line(b, "address", 200),
+    occupation: line(b, "occupation", 80),
+    maritalStatus: oneOf(b, "maritalStatus", Marital),
+    bloodType: oneOf(b, "bloodType", BloodTypes),
+    notes: text(b, "notes", 2000),
+  };
+}
+
+async function onePatient(tx: CTx, id: string): Promise<PatientRow | null> {
+  if (!isUuid(id)) return null;
+  const [r] = await tx<PatientRow[]>`${patientSelect(tx)} WHERE p.id = ${id} AND p.archived_at IS NULL`;
+  return r ?? null;
+}
+
+// ---------------------------------------------------------------- the medical record
+interface VisitRow {
+  id: string;
+  visit_at: Date;
+  doctor_id: string | null;
+  doctor_name: string | null;
+  complaint: string | null;
+  history: string | null;
+  examination: string | null;
+  diagnosis: string | null;
+  plan: string | null;
+  bp_sys: number | null;
+  bp_dia: number | null;
+  pulse: number | null;
+  temp_c: string | null;
+  weight_kg: string | null;
+  height_cm: string | null;
+  spo2: number | null;
+  glucose: number | null;
+  follow_up: string | null;
+  updated_at: Date;
+  created_at: Date;
+}
+
+const visitSelect = (tx: CTx) => tx`
+  SELECT id, visit_at, doctor_id, doctor_name, complaint, history, examination, diagnosis, plan, bp_sys, bp_dia, pulse,
+         temp_c::text, weight_kg::text, height_cm::text, spo2, glucose, to_char(follow_up, 'YYYY-MM-DD') AS follow_up,
+         updated_at, created_at
+  FROM medlink.visits`;
+
+const n = (v: string | null) => (v === null ? null : Number(v));
+const visitDto = (v: VisitRow) => ({
+  id: v.id,
+  visitAt: v.visit_at.toISOString(),
+  doctorId: v.doctor_id,
+  doctorName: v.doctor_name,
+  complaint: v.complaint,
+  history: v.history,
+  examination: v.examination,
+  diagnosis: v.diagnosis,
+  plan: v.plan,
+  vitals: {
+    bpSys: v.bp_sys, bpDia: v.bp_dia, pulse: v.pulse, tempC: n(v.temp_c), weightKg: n(v.weight_kg), heightCm: n(v.height_cm),
+    spo2: v.spo2, glucose: v.glucose,
+  },
+  followUp: v.follow_up,
+  edited: v.updated_at.getTime() - v.created_at.getTime() > 60_000,
+  updatedAt: v.updated_at.toISOString(),
+});
+
+function parseVisit(b: Record<string, unknown>) {
+  const v = object(b, "vitals") ?? {};
+  const out = {
+    visitAt: instant(b, "visitAt"),
+    complaint: text(b, "complaint", 2000),
+    history: text(b, "history", 4000),
+    examination: text(b, "examination", 4000),
+    diagnosis: text(b, "diagnosis", 1000),
+    plan: text(b, "plan", 4000),
+    bpSys: num(v, "bpSys", 40, 300),
+    bpDia: num(v, "bpDia", 20, 200),
+    pulse: num(v, "pulse", 20, 250),
+    tempC: num(v, "tempC", 30, 45, 1),
+    weightKg: num(v, "weightKg", 0.3, 400, 1),
+    heightCm: num(v, "heightCm", 20, 250, 1),
+    spo2: num(v, "spo2", 50, 100),
+    glucose: num(v, "glucose", 10, 1000),
+    followUp: date(b, "followUp", "2000-01-01", "2200-12-31"),
+  };
+  if ((out.bpSys === null) !== (out.bpDia === null)) throw new Invalid(out.bpSys === null ? "bpSys" : "bpDia");
+  return out;
+}
+
+interface RxRow {
+  id: string;
+  visit_id: string | null;
+  doctor_name: string | null;
+  doctor_title: string | null;
+  issued_at: Date;
+  notes: string | null;
+  voided_at: Date | null;
+  void_reason: string | null;
+  items: { drug: string; dose: string | null; frequency: string | null; duration: string | null; instructions: string | null }[];
+}
+
+const rxSelect = (tx: CTx) => tx`
+  SELECT r.id, r.visit_id, r.doctor_name, r.doctor_title, r.issued_at, r.notes, r.voided_at, r.void_reason,
+         coalesce((SELECT json_agg(json_build_object('drug', i.drug, 'dose', i.dose, 'frequency', i.frequency, 'duration', i.duration,
+                                                     'instructions', i.instructions) ORDER BY i.position)
+                   FROM medlink.prescription_items i WHERE i.prescription_id = r.id), '[]'::json) AS items
+  FROM medlink.prescriptions r`;
+
+const rxDto = (r: RxRow) => ({
+  id: r.id,
+  visitId: r.visit_id,
+  doctorName: r.doctor_name,
+  doctorTitle: r.doctor_title,
+  issuedAt: r.issued_at.toISOString(),
+  notes: r.notes,
+  voided: r.voided_at !== null,
+  voidReason: r.void_reason,
+  items: r.items,
+});
+
+function parseRx(b: Record<string, unknown>) {
+  const items = list(b, "items", 30).map((it, i) => ({
+    drug: line(it, "drug", 160, true) ?? (() => { throw new Invalid(`items.${i}.drug`, "REQUIRED"); })(),
+    dose: line(it, "dose", 80),
+    frequency: line(it, "frequency", 120),
+    duration: line(it, "duration", 80),
+    instructions: line(it, "instructions", 300),
+  }));
+  if (items.length === 0) throw new Invalid("items", "REQUIRED");
+  return { items, notes: text(b, "notes", 1000) };
+}
+
+async function insertRx(tx: CTx, a: Actor, patientId: string, visitId: string | null, rx: ReturnType<typeof parseRx>): Promise<string> {
+  const [r] = await tx<{ id: string }[]>`
+    INSERT INTO medlink.prescriptions (patient_id, visit_id, doctor_id, doctor_name, doctor_title, notes)
+    VALUES (${patientId}, ${visitId}, ${a.id}, ${a.name}, ${a.title}, ${rx.notes}) RETURNING id`;
+  let pos = 1;
+  for (const it of rx.items) {
+    await tx`INSERT INTO medlink.prescription_items (prescription_id, position, drug, dose, frequency, duration, instructions)
+             VALUES (${r.id}, ${pos++}, ${it.drug}, ${it.dose}, ${it.frequency}, ${it.duration}, ${it.instructions})`;
+  }
+  return r.id;
+}
+
+// History lists: allergies, conditions, medicines. One description each; the same endpoints for all three.
+interface HistoryKind {
+  table: "allergies" | "conditions" | "medications";
+  path: string;
+  parse: (b: Record<string, unknown>) => Record<string, unknown>;
+  columns: string[];
+}
+
+const Severities = ["mild", "moderate", "severe", "unknown"] as const;
+const ConditionKinds = ["chronic", "past", "surgical", "family"] as const;
+
+const History: HistoryKind[] = [
+  {
+    table: "allergies",
+    path: "allergies",
+    columns: ["substance", "reaction", "severity"],
+    parse: (b) => ({ substance: line(b, "substance", 120, true), reaction: line(b, "reaction", 200), severity: oneOf(b, "severity", Severities) ?? "unknown" }),
+  },
+  {
+    table: "conditions",
+    path: "conditions",
+    columns: ["kind", "title", "since", "notes", "active"],
+    parse: (b) => ({
+      kind: oneOf(b, "kind", ConditionKinds, true), title: line(b, "title", 160, true), since: line(b, "since", 40),
+      notes: text(b, "notes", 500), active: flag(b, "active") ?? true,
+    }),
+  },
+  {
+    table: "medications",
+    path: "medications",
+    columns: ["name", "dose", "frequency", "notes", "active"],
+    parse: (b) => ({ name: line(b, "name", 120, true), dose: line(b, "dose", 80), frequency: line(b, "frequency", 120), notes: line(b, "notes", 200), active: flag(b, "active") ?? true }),
+  },
+];
+
+async function historyOf(tx: CTx, patientId: string, clinical: boolean) {
+  const allergies = await tx<{ id: string; substance: string; reaction: string | null; severity: string; created_at: Date }[]>`
+    SELECT id, substance, reaction, severity, created_at FROM medlink.allergies WHERE patient_id = ${patientId}
+    ORDER BY CASE severity WHEN 'severe' THEN 0 WHEN 'moderate' THEN 1 WHEN 'unknown' THEN 2 ELSE 3 END, created_at`;
+  const out: Record<string, unknown> = {
+    allergies: allergies.map((a) => ({ id: a.id, substance: a.substance, reaction: a.reaction, severity: a.severity, createdAt: a.created_at.toISOString() })),
+  };
+  if (!clinical) return out;
+  const conditions = await tx<{ id: string; kind: string; title: string; since: string | null; notes: string | null; active: boolean }[]>`
+    SELECT id, kind, title, since, notes, active FROM medlink.conditions WHERE patient_id = ${patientId} ORDER BY active DESC, created_at`;
+  const meds = await tx<{ id: string; name: string; dose: string | null; frequency: string | null; notes: string | null; active: boolean }[]>`
+    SELECT id, name, dose, frequency, notes, active FROM medlink.medications WHERE patient_id = ${patientId} ORDER BY active DESC, created_at`;
+  out.conditions = conditions;
+  out.medications = meds;
+  return out;
+}
+
+// ---------------------------------------------------------------- settings (what prescriptions show)
+const PrintKeys = { printName: "print_name", printSpecialty: "print_specialty", printPhone: "print_phone", printAddress: "print_address", printFooter: "print_footer" } as const;
+
+async function printSettings(tx: CTx, clinicName: string) {
+  const rows = await tx<{ key: string; value: string }[]>`SELECT key, value FROM medlink.meta WHERE key LIKE 'print\\_%'`;
+  const m = new Map(rows.map((r) => [r.key, r.value]));
+  return {
+    printName: m.get("print_name") ?? clinicName,
+    printSpecialty: m.get("print_specialty") ?? null,
+    printPhone: m.get("print_phone") ?? null,
+    printAddress: m.get("print_address") ?? null,
+    printFooter: m.get("print_footer") ?? null,
+  };
+}
+
+async function clinicName(c: Ctx, clinicId: string): Promise<string> {
+  const [r] = await deps(c).db.run(Scopes.clinic(clinicId), (tx) => tx<{ name: string }[]>`SELECT name FROM clinics WHERE id = ${clinicId}`);
+  return r?.name ?? "";
+}
+
+// ---------------------------------------------------------------- team
+interface StaffRow {
+  user_id: string;
+  title: string | null;
+  license_no: string | null;
+}
+
+function teamDto(u: ClinicUserRow, s: StaffRow | undefined) {
+  return {
+    id: u.id, email: u.email, displayName: u.display_name, role: u.role, status: u.status, has2fa: u.has2fa,
+    title: s?.title ?? null, licenseNo: s?.license_no ?? null,
+    createdAt: u.created_at.toISOString(), lastSeenAt: u.last_seen_at?.toISOString() ?? null,
+  };
+}
+
+const todayIso = (d: Date) => d.toISOString().slice(0, 10);
+
+export function clinicPanelRoutes(app: Hono<Env>) {
+  // Who am I, which clinic, and is its server ready. Answers even while the clinic's database is not reachable.
+  route(app, "GET", "/clinic/me", permission("ClinicPatientsRead"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const d = deps(c);
+      const [row] = await d.db.run(Scopes.clinic(clinicId), (tx) => tx<{ name: string; display_name: string | null }[]>`
+        SELECT c.name, u.display_name FROM clinics c JOIN users u ON u.id = ${p.userId} WHERE c.id = ${clinicId}`);
+      const base = { id: clinicId, name: row?.name ?? "" };
+      const me = { id: p.userId, email: p.email, displayName: row?.display_name ?? p.email, roles: p.roles };
+      try {
+        return await onClinic(d, clinicId, async (tx) => {
+          const [s] = await tx<StaffRow[]>`SELECT user_id, title, license_no FROM medlink.staff WHERE user_id = ${p.userId}`;
+          return json(c, {
+            clinic: { ...base, ready: true },
+            me: { ...me, title: s?.title ?? null, licenseNo: s?.license_no ?? null },
+            print: await printSettings(tx, base.name),
+          });
+        });
+      } catch (e) {
+        if (!(e instanceof ClinicUnavailable)) throw e;
+        return json(c, { clinic: { ...base, ready: false, reason: e.code }, me: { ...me, title: null, licenseNo: null }, print: null });
+      }
+    }));
+
+  // The home screen: counts, today's visits, follow-ups due, recently seen patients.
+  route(app, "GET", "/clinic/overview", permission("ClinicPatientsRead"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const d = deps(c);
+      const now = d.now();
+      const tz = c.req.query("tz") ?? "Asia/Damascus";
+      const zone = /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+){0,2}$/.test(tz) ? tz : "Asia/Damascus";
+      return await onClinic(d, clinicId, async (tx) => {
+        await tx`SELECT set_config('timezone', ${zone}, true)`;
+        const [k] = await tx<{ patients: number; today: number; week: number; new_month: number }[]>`
+          SELECT (SELECT count(*) FROM medlink.patients WHERE archived_at IS NULL)::int AS patients,
+                 (SELECT count(*) FROM medlink.visits WHERE visit_at >= date_trunc('day', ${now}::timestamptz))::int AS today,
+                 (SELECT count(*) FROM medlink.visits WHERE visit_at >= ${now}::timestamptz - interval '7 days')::int AS week,
+                 (SELECT count(*) FROM medlink.patients WHERE created_at >= date_trunc('month', ${now}::timestamptz))::int AS new_month`;
+        const today = await tx<{ id: string; patient_id: string; full_name: string; file_no: number; visit_at: Date; doctor_name: string | null }[]>`
+          SELECT v.id, v.patient_id, p.full_name, p.file_no, v.visit_at, v.doctor_name
+          FROM medlink.visits v JOIN medlink.patients p ON p.id = v.patient_id
+          WHERE v.visit_at >= date_trunc('day', ${now}::timestamptz) ORDER BY v.visit_at DESC LIMIT 30`;
+        const follow = await tx<{ patient_id: string; full_name: string; file_no: number; phone: string | null; follow_up: string }[]>`
+          SELECT DISTINCT ON (v.patient_id) v.patient_id, p.full_name, p.file_no, p.phone, to_char(v.follow_up, 'YYYY-MM-DD') AS follow_up
+          FROM medlink.visits v JOIN medlink.patients p ON p.id = v.patient_id
+          WHERE v.follow_up BETWEEN (${now}::timestamptz)::date AND (${now}::timestamptz)::date + 7 AND p.archived_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM medlink.visits w WHERE w.patient_id = v.patient_id AND w.visit_at > v.visit_at)
+          ORDER BY v.patient_id, v.follow_up`;
+        const recent = await tx<PatientRow[]>`${patientSelect(tx)} WHERE p.archived_at IS NULL ORDER BY p.updated_at DESC LIMIT 8`;
+        return json(c, {
+          counts: { patients: k.patients, visitsToday: k.today, visitsWeek: k.week, newPatientsMonth: k.new_month },
+          today: today.map((v) => ({ visitId: v.id, patientId: v.patient_id, fullName: v.full_name, fileNo: v.file_no, visitAt: v.visit_at.toISOString(), doctorName: v.doctor_name })),
+          followUps: follow.sort((a, b) => a.follow_up.localeCompare(b.follow_up))
+            .map((f) => ({ patientId: f.patient_id, fullName: f.full_name, fileNo: f.file_no, phone: f.phone, followUp: f.follow_up })),
+          recent: recent.map(patientDto),
+        });
+      });
+    }));
+
+  // Search: any spelling of the name, a phone number, or the file number.
+  route(app, "GET", "/clinic/patients", permission("ClinicPatientsRead"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const q = (c.req.query("q") ?? "").slice(0, 120);
+      const offset = Math.min(Math.max(Number.parseInt(c.req.query("offset") ?? "0", 10) || 0, 0), 100_000);
+      const terms = searchTerms(q);
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const file = terms.length === 1 && /^[0-9]{1,9}$/.test(terms[0]) ? Number(terms[0]) : null;
+        let where = tx`p.archived_at IS NULL`;
+        for (const t of terms) {
+          where = /^[0-9]{1,9}$/.test(t)
+            ? tx`${where} AND (p.search_text LIKE ${"%" + t + "%"} OR p.file_no = ${Number(t)})`
+            : tx`${where} AND p.search_text LIKE ${"%" + t + "%"}`;
+        }
+        const order = file !== null
+          ? tx`(p.file_no = ${file}) DESC, p.updated_at DESC`
+          : terms.length > 0 ? tx`(p.search_text LIKE ${terms[0] + "%"}) DESC, p.updated_at DESC` : tx`p.updated_at DESC`;
+        const rows = await tx<PatientRow[]>`${patientSelect(tx)} WHERE ${where} ORDER BY ${order} LIMIT 31 OFFSET ${offset}`;
+        const [{ total }] = await tx<{ total: number }[]>`SELECT count(*)::int AS total FROM medlink.patients p WHERE ${where}`;
+        return json(c, { patients: rows.slice(0, 30).map(patientDto), total, more: rows.length > 30 });
+      });
+    }));
+
+  route(app, "POST", "/clinic/patients", permission("ClinicPatientsWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const d = deps(c);
+      const b = await body(c);
+      const v = parsePatient(b, todayIso(d.now()));
+      const force = flag(b, "force") ?? false;
+      return await onClinic(d, clinicId, async (tx) => {
+        const a = await actor(c, tx);
+        if (!force) {
+          // Same phone number, or the same name spelled any way: ask before making a second file.
+          const folded = foldSearch(v.fullName);
+          const dupes = await tx<PatientRow[]>`
+            ${patientSelect(tx)} WHERE p.archived_at IS NULL AND (
+              (${v.phone}::text IS NOT NULL AND (p.phone = ${v.phone} OR p.phone2 = ${v.phone}))
+              OR p.search_text = ${folded} OR p.search_text LIKE ${folded + " %"})
+            ORDER BY p.updated_at DESC LIMIT 5`;
+          if (dupes.length > 0) return err(c, "POSSIBLE_DUPLICATE", 409, { candidates: dupes.map(patientDto) });
+        }
+        const [r] = await tx<{ id: string }[]>`
+          INSERT INTO medlink.patients (full_name, sex, birth_date, birth_date_estimated, phone, phone2, national_id, address, occupation,
+                                        marital_status, blood_type, notes, search_text, created_by)
+          VALUES (${v.fullName}, ${v.sex}, ${v.birthDate}, ${v.estimated}, ${v.phone}, ${v.phone2}, ${v.nationalId}, ${v.address}, ${v.occupation},
+                  ${v.maritalStatus}, ${v.bloodType}, ${v.notes}, ${patientSearchText(v)}, ${a.id})
+          RETURNING id`;
+        await activity(tx, a, "patient_create", r.id);
+        return json(c, { patient: patientDto((await onePatient(tx, r.id))!) }, 201);
+      });
+    }));
+
+  // The whole record. Opening it is written to the clinic's activity log.
+  route(app, "GET", "/clinic/patients/:id", permission("ClinicPatientsRead"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const clinical = has(p.roles, "ClinicClinicalRead");
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt) return err(c, "NOT_FOUND", 404);
+        const a = await actor(c, tx);
+        await activity(tx, a, "patient_open", pt.id);
+        const out: Record<string, unknown> = { patient: patientDto(pt), ...(await historyOf(tx, pt.id, clinical)) };
+        if (clinical) {
+          out.visits = (await tx<VisitRow[]>`${visitSelect(tx)} WHERE patient_id = ${pt.id} ORDER BY visit_at DESC LIMIT 200`).map(visitDto);
+          out.prescriptions = (await tx<RxRow[]>`${rxSelect(tx)} WHERE r.patient_id = ${pt.id} ORDER BY r.issued_at DESC LIMIT 200`).map(rxDto);
+        }
+        return json(c, out);
+      });
+    }));
+
+  route(app, "PATCH", "/clinic/patients/:id", permission("ClinicPatientsWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const d = deps(c);
+      const v = parsePatient(await body(c), todayIso(d.now()));
+      return await onClinic(d, clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt) return err(c, "NOT_FOUND", 404);
+        const a = await actor(c, tx);
+        await tx`
+          UPDATE medlink.patients SET full_name = ${v.fullName}, sex = ${v.sex}, birth_date = ${v.birthDate}, birth_date_estimated = ${v.estimated},
+                 phone = ${v.phone}, phone2 = ${v.phone2}, national_id = ${v.nationalId}, address = ${v.address}, occupation = ${v.occupation},
+                 marital_status = ${v.maritalStatus}, blood_type = ${v.bloodType}, notes = ${v.notes},
+                 search_text = ${patientSearchText(v)}, updated_at = now()
+          WHERE id = ${pt.id}`;
+        await activity(tx, a, "patient_edit", pt.id);
+        return json(c, { patient: patientDto((await onePatient(tx, pt.id))!) });
+      });
+    }));
+
+  // Allergies, medical history and regular medicines: add, change, remove.
+  for (const k of History) {
+    route(app, "POST", `/clinic/patients/:id/${k.path}`, permission("ClinicClinicalWrite"), (c) =>
+      guarded(c, async () => {
+        const { clinicId } = clinicOf(c);
+        const v = k.parse(await body(c));
+        return await onClinic(deps(c), clinicId, async (tx) => {
+          const pt = await onePatient(tx, c.req.param("id")!);
+          if (!pt) return err(c, "NOT_FOUND", 404);
+          const a = await actor(c, tx);
+          const row = { patient_id: pt.id, created_by: a.id, ...v };
+          const [r] = await tx<{ id: string }[]>`INSERT INTO ${tx("medlink." + k.table)} ${tx(row)} RETURNING id`;
+          await tx`UPDATE medlink.patients SET updated_at = now() WHERE id = ${pt.id}`;
+          await activity(tx, a, `${k.table}_add`, pt.id, r.id);
+          return json(c, { id: r.id, ...(await historyOf(tx, pt.id, true)) }, 201);
+        });
+      }));
+    route(app, "PATCH", `/clinic/patients/:id/${k.path}/:item`, permission("ClinicClinicalWrite"), (c) =>
+      guarded(c, async () => {
+        const { clinicId } = clinicOf(c);
+        const v = k.parse(await body(c));
+        const item = c.req.param("item")!;
+        return await onClinic(deps(c), clinicId, async (tx) => {
+          const pt = await onePatient(tx, c.req.param("id")!);
+          if (!pt || !isUuid(item)) return err(c, "NOT_FOUND", 404);
+          const a = await actor(c, tx);
+          const set = k.table === "allergies" ? v : { ...v, updated_at: new Date() };
+          const r = await tx`UPDATE ${tx("medlink." + k.table)} SET ${tx(set)} WHERE id = ${item} AND patient_id = ${pt.id}`;
+          if (r.count === 0) return err(c, "NOT_FOUND", 404);
+          await activity(tx, a, `${k.table}_edit`, pt.id, item);
+          return json(c, await historyOf(tx, pt.id, true));
+        });
+      }));
+    route(app, "DELETE", `/clinic/patients/:id/${k.path}/:item`, permission("ClinicClinicalWrite"), (c) =>
+      guarded(c, async () => {
+        requireJsonType(c);
+        const { clinicId } = clinicOf(c);
+        const item = c.req.param("item")!;
+        return await onClinic(deps(c), clinicId, async (tx) => {
+          const pt = await onePatient(tx, c.req.param("id")!);
+          if (!pt || !isUuid(item)) return err(c, "NOT_FOUND", 404);
+          const a = await actor(c, tx);
+          const r = await tx`DELETE FROM ${tx("medlink." + k.table)} WHERE id = ${item} AND patient_id = ${pt.id}`;
+          if (r.count === 0) return err(c, "NOT_FOUND", 404);
+          await activity(tx, a, `${k.table}_remove`, pt.id, item);
+          return json(c, await historyOf(tx, pt.id, true));
+        });
+      }));
+  }
+
+  // A visit, optionally with its prescription, in one step.
+  route(app, "POST", "/clinic/patients/:id/visits", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const d = deps(c);
+      const b = await body(c);
+      const v = parseVisit(b);
+      const rxBody = object(b, "prescription");
+      const rx = rxBody ? parseRx(rxBody) : null;
+      if (v.visitAt !== null && v.visitAt.getTime() > d.now().getTime() + 5 * 60_000) throw new Invalid("visitAt");
+      return await onClinic(d, clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt) return err(c, "NOT_FOUND", 404);
+        const a = await actor(c, tx);
+        const [r] = await tx<{ id: string }[]>`
+          INSERT INTO medlink.visits (patient_id, visit_at, doctor_id, doctor_name, complaint, history, examination, diagnosis, plan,
+                                      bp_sys, bp_dia, pulse, temp_c, weight_kg, height_cm, spo2, glucose, follow_up, created_by, updated_by)
+          VALUES (${pt.id}, ${v.visitAt ?? d.now()}, ${a.id}, ${a.name}, ${v.complaint}, ${v.history}, ${v.examination}, ${v.diagnosis}, ${v.plan},
+                  ${v.bpSys}, ${v.bpDia}, ${v.pulse}, ${v.tempC}, ${v.weightKg}, ${v.heightCm}, ${v.spo2}, ${v.glucose}, ${v.followUp}, ${a.id}, ${a.id})
+          RETURNING id`;
+        let rxId: string | null = null;
+        if (rx) rxId = await insertRx(tx, a, pt.id, r.id, rx);
+        await tx`UPDATE medlink.patients SET updated_at = now() WHERE id = ${pt.id}`;
+        await activity(tx, a, "visit_create", pt.id, r.id);
+        if (rxId) await activity(tx, a, "prescription_create", pt.id, rxId);
+        const [visit] = await tx<VisitRow[]>`${visitSelect(tx)} WHERE id = ${r.id}`;
+        const prescription = rxId ? (await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`)[0] : null;
+        return json(c, { visit: visitDto(visit), prescription: prescription ? rxDto(prescription) : null }, 201);
+      });
+    }));
+
+  // Corrections: by the doctor who wrote the visit, or the manager. Every change is in the activity log.
+  route(app, "PATCH", "/clinic/patients/:id/visits/:visit", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const v = parseVisit(await body(c));
+      const visitId = c.req.param("visit")!;
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt || !isUuid(visitId)) return err(c, "NOT_FOUND", 404);
+        const [cur] = await tx<{ doctor_id: string | null }[]>`SELECT doctor_id FROM medlink.visits WHERE id = ${visitId} AND patient_id = ${pt.id} FOR UPDATE`;
+        if (!cur) return err(c, "NOT_FOUND", 404);
+        if (cur.doctor_id !== p.userId && !p.roles.includes(Roles.clinicManager)) return err(c, "NOT_AUTHOR", 403);
+        const a = await actor(c, tx);
+        await tx`
+          UPDATE medlink.visits SET complaint = ${v.complaint}, history = ${v.history}, examination = ${v.examination}, diagnosis = ${v.diagnosis},
+                 plan = ${v.plan}, bp_sys = ${v.bpSys}, bp_dia = ${v.bpDia}, pulse = ${v.pulse}, temp_c = ${v.tempC}, weight_kg = ${v.weightKg},
+                 height_cm = ${v.heightCm}, spo2 = ${v.spo2}, glucose = ${v.glucose}, follow_up = ${v.followUp},
+                 updated_at = now(), updated_by = ${a.id}
+          WHERE id = ${visitId}`;
+        await activity(tx, a, "visit_edit", pt.id, visitId);
+        const [visit] = await tx<VisitRow[]>`${visitSelect(tx)} WHERE id = ${visitId}`;
+        return json(c, { visit: visitDto(visit) });
+      });
+    }));
+
+  route(app, "POST", "/clinic/patients/:id/prescriptions", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const b = await body(c);
+      const rx = parseRx(b);
+      const visitId = line(b, "visitId", 36);
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt) return err(c, "NOT_FOUND", 404);
+        if (visitId !== null) {
+          const [v] = isUuid(visitId) ? await tx`SELECT 1 FROM medlink.visits WHERE id = ${visitId} AND patient_id = ${pt.id}` : [];
+          if (!v) throw new Invalid("visitId");
+        }
+        const a = await actor(c, tx);
+        const id = await insertRx(tx, a, pt.id, visitId, rx);
+        await tx`UPDATE medlink.patients SET updated_at = now() WHERE id = ${pt.id}`;
+        await activity(tx, a, "prescription_create", pt.id, id);
+        const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${id}`;
+        return json(c, { prescription: rxDto(r) }, 201);
+      });
+    }));
+
+  route(app, "POST", "/clinic/patients/:id/prescriptions/:rx/void", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const reason = line(await body(c), "reason", 300, true);
+      const rxId = c.req.param("rx")!;
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt || !isUuid(rxId)) return err(c, "NOT_FOUND", 404);
+        const [cur] = await tx<{ doctor_id: string | null; voided_at: Date | null }[]>`
+          SELECT doctor_id, voided_at FROM medlink.prescriptions WHERE id = ${rxId} AND patient_id = ${pt.id} FOR UPDATE`;
+        if (!cur) return err(c, "NOT_FOUND", 404);
+        if (cur.voided_at !== null) return err(c, "ALREADY_VOIDED", 409);
+        if (cur.doctor_id !== p.userId && !p.roles.includes(Roles.clinicManager)) return err(c, "NOT_AUTHOR", 403);
+        const a = await actor(c, tx);
+        await tx`UPDATE medlink.prescriptions SET voided_at = now(), voided_by = ${a.id}, void_reason = ${reason} WHERE id = ${rxId}`;
+        await activity(tx, a, "prescription_void", pt.id, rxId);
+        const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`;
+        return json(c, { prescription: rxDto(r) });
+      });
+    }));
+
+  // Suggestions while writing a prescription: the drugs this clinic has prescribed, with their most usual dosing.
+  route(app, "GET", "/clinic/drugs", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const q = (c.req.query("q") ?? "").trim().toLowerCase().slice(0, 60);
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const rows = await tx<{ drug: string; dose: string | null; frequency: string | null; duration: string | null; uses: number }[]>`
+          SELECT DISTINCT ON (lower(i.drug)) i.drug, i.dose, i.frequency, i.duration,
+                 (count(*) OVER (PARTITION BY lower(i.drug)))::int AS uses
+          FROM medlink.prescription_items i JOIN medlink.prescriptions r ON r.id = i.prescription_id
+          WHERE r.voided_at IS NULL AND (${q} = '' OR lower(i.drug) LIKE ${"%" + q.replace(/[\\%_]/g, (m) => "\\" + m) + "%"})
+          ORDER BY lower(i.drug), r.issued_at DESC`;
+        rows.sort((a, b) => b.uses - a.uses || a.drug.localeCompare(b.drug));
+        return json(c, { drugs: rows.slice(0, 12) });
+      });
+    }));
+
+  // What prescriptions print: the clinic's name, specialty, phone, address and a footer line.
+  route(app, "GET", "/clinic/settings", permission("ClinicPatientsRead"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const name = await clinicName(c, clinicId);
+      return await onClinic(deps(c), clinicId, async (tx) => json(c, { print: await printSettings(tx, name) }));
+    }));
+
+  route(app, "PUT", "/clinic/settings", permission("ClinicSettings"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const b = await body(c);
+      const v = {
+        printName: line(b, "printName", 120, true),
+        printSpecialty: line(b, "printSpecialty", 160),
+        printPhone: line(b, "printPhone", 60),
+        printAddress: line(b, "printAddress", 200),
+        printFooter: line(b, "printFooter", 300),
+      };
+      const name = await clinicName(c, clinicId);
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const a = await actor(c, tx);
+        for (const [field, key] of Object.entries(PrintKeys)) {
+          const value = v[field as keyof typeof v];
+          if (value === null) await tx`DELETE FROM medlink.meta WHERE key = ${key}`;
+          else await tx`INSERT INTO medlink.meta (key, value) VALUES (${key}, ${value})
+                        ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`;
+        }
+        await activity(tx, a, "settings_edit", null);
+        return json(c, { print: await printSettings(tx, name) });
+      });
+    }));
+
+  // The caller's own name, title and licence number (printed on their prescriptions).
+  route(app, "PATCH", "/clinic/profile", permission("ClinicPatientsRead"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const b = await body(c);
+      const displayName = line(b, "displayName", 120, true)!;
+      if (displayName.length < 2) throw new Invalid("displayName");
+      const title = line(b, "title", 120), licenseNo = line(b, "licenseNo", 60);
+      const d = deps(c);
+      await d.db.run(Scopes.clinic(clinicId), (tx) => tx`UPDATE users SET display_name = ${displayName}, updated_at = now() WHERE id = ${p.userId}`);
+      return await onClinic(d, clinicId, async (tx) => {
+        const a = await actor(c, tx);
+        await tx`UPDATE medlink.staff SET title = ${title}, license_no = ${licenseNo}, updated_at = now() WHERE user_id = ${a.id}`;
+        return json(c, { me: { id: p.userId, email: p.email, displayName, roles: p.roles, title, licenseNo } });
+      });
+    }));
+
+  // ---------------------------------------------------------------- the clinic's team (manager)
+  route(app, "GET", "/clinic/team", permission("ClinicTeamManage"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const d = deps(c);
+      const users = await d.db.run(Scopes.clinic(clinicId), (tx) => listClinicUsers(tx, clinicId));
+      const staff = await onClinic(d, clinicId, (tx) => tx<StaffRow[]>`SELECT user_id, title, license_no FROM medlink.staff`);
+      const by = new Map(staff.map((s) => [s.user_id, s]));
+      return json(c, { team: users.map((u) => teamDto(u, by.get(u.id))) });
+    }));
+
+  route(app, "POST", "/clinic/team", permission("ClinicTeamManage"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const d = deps(c);
+      if (!d.config.clinicWebUrl) return err(c, "NOT_CONFIGURED", 503);
+      const b = await body(c);
+      const email = line(b, "email", 254, true)!;
+      if (!isEmail(email)) throw new Invalid("email");
+      const displayName = line(b, "displayName", 120, true)!;
+      if (displayName.length < 2) throw new Invalid("displayName");
+      const role = oneOf(b, "role", ClinicRoleList, true)!;
+      const title = line(b, "title", 120), licenseNo = line(b, "licenseNo", 60);
+      let created;
+      try {
+        created = await d.db.run(Scopes.clinic(clinicId), (tx) => inviteClinicUser(d, tx, clinicId, email, displayName, role, p.userId));
+      } catch (e) {
+        if (isUniqueViolation(e)) return err(c, "EMAIL_TAKEN", 409);
+        throw e;
+      }
+      if (created.error !== null) return err(c, created.error, 409);
+      const userId = created.userId;
+      await onClinic(d, clinicId, async (tx) => {
+        const a = await actor(c, tx);
+        await tx`INSERT INTO medlink.staff (user_id, display_name, role, title, license_no) VALUES (${userId}, ${displayName}, ${role}, ${title}, ${licenseNo})
+                 ON CONFLICT (user_id) DO UPDATE SET display_name = excluded.display_name, role = excluded.role, title = excluded.title, license_no = excluded.license_no`;
+        await activity(tx, a, "team_invite", null, userId);
+      });
+      return json(c, { id: userId, emailSent: await trySend(d.email, created.mail) }, 201);
+    }));
+
+  route(app, "PATCH", "/clinic/team/:id", permission("ClinicTeamManage"), (c) =>
+    guarded(c, async () => {
+      const { p, clinicId } = clinicOf(c);
+      const d = deps(c);
+      const id = c.req.param("id")!;
+      const b = await body(c);
+      const displayName = line(b, "displayName", 120);
+      if (displayName !== null && displayName.length < 2) throw new Invalid("displayName");
+      const role = oneOf(b, "role", ClinicRoleList);
+      const disabled = flag(b, "disabled");
+      const title = line(b, "title", 120), licenseNo = line(b, "licenseNo", 60);
+      if (id === p.userId && (role !== null || disabled !== null)) return err(c, "CANNOT_CHANGE_SELF", 409);
+      const r = await d.db.run(Scopes.clinic(clinicId), async (tx) => {
+        const [u] = await tx<{ id: string; status: string; role: string | null; display_name: string | null }[]>`
+          SELECT u.id, u.status, u.display_name, (SELECT role FROM user_roles r WHERE r.user_id = u.id LIMIT 1) AS role
+          FROM users u WHERE u.id = ${id} AND u.clinic_id = ${clinicId} FOR UPDATE`;
+        if (!u) return null;
+        if (displayName !== null) await tx`UPDATE users SET display_name = ${displayName}, updated_at = now() WHERE id = ${id}`;
+        if (role !== null && role !== u.role) {
+          await tx`DELETE FROM user_roles WHERE user_id = ${id}`;
+          await tx`INSERT INTO user_roles (user_id, role) VALUES (${id}, ${role})`;
+          await revokeUserSessions(tx, id, "role_changed");
+          await audit(tx, p.userId, null, "clinic_user_role", id, { clinic: clinicId, from: u.role, to: role });
+        }
+        if (disabled !== null && disabled !== (u.status === "disabled")) {
+          await tx`UPDATE users SET updated_at = now(), status = CASE WHEN ${disabled}::boolean THEN 'disabled'
+                     WHEN password_hash IS NOT NULL THEN 'active' ELSE 'pending' END WHERE id = ${id}`;
+          if (disabled) await revokeUserSessions(tx, id, "user_disabled");
+          await audit(tx, p.userId, null, disabled ? "clinic_user_disable" : "clinic_user_enable", id, { clinic: clinicId });
+        }
+        return { role: role ?? u.role ?? Roles.clinicReception, name: displayName ?? u.display_name ?? "" };
+      });
+      if (r === null) return err(c, "NOT_FOUND", 404);
+      await onClinic(d, clinicId, async (tx) => {
+        const a = await actor(c, tx);
+        await tx`INSERT INTO medlink.staff (user_id, display_name, role, title, license_no, active)
+                 VALUES (${id}, ${r.name.length >= 2 ? r.name : "—"}, ${r.role}, ${title}, ${licenseNo}, ${disabled !== true})
+                 ON CONFLICT (user_id) DO UPDATE SET display_name = excluded.display_name, role = excluded.role,
+                   title = excluded.title, license_no = excluded.license_no, active = excluded.active, updated_at = now()`;
+        await activity(tx, a, "team_edit", null, id);
+      });
+      const users = await d.db.run(Scopes.clinic(clinicId), (tx) => listClinicUsers(tx, clinicId));
+      const u = users.find((x) => x.id === id)!;
+      return json(c, { member: teamDto(u, { user_id: id, title, license_no: licenseNo }) });
+    }));
+
+  // A new activation link (not signed in yet) or a password-reset link.
+  route(app, "POST", "/clinic/team/:id/link", permission("ClinicTeamManage"), (c) =>
+    guarded(c, async () => {
+      requireJsonType(c);
+      const { p, clinicId } = clinicOf(c);
+      const d = deps(c);
+      const id = c.req.param("id")!;
+      if (id === p.userId) return err(c, "CANNOT_CHANGE_SELF", 409);
+      const mail = await d.db.run(Scopes.clinic(clinicId), async (tx) => {
+        const [u] = await tx<{ id: string; email: string; status: string }[]>`
+          SELECT id, email::text AS email, status FROM users WHERE id = ${id} AND clinic_id = ${clinicId} FOR UPDATE`;
+        if (!u || u.status === "disabled") return null;
+        return await sendUserLink(d, tx, { ...u, roles: [], department_ids: [], has2fa: false, created_at: new Date(), last_seen_at: null }, null, p);
+      });
+      if (mail === null) return err(c, "NOT_FOUND", 404);
+      return json(c, { status: "ok", emailSent: await trySend(d.email, mail) });
+    }));
+
+  // Who opened or changed what, newest first (manager).
+  route(app, "GET", "/clinic/activity", permission("ClinicTeamManage"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const rows = await tx<{ at: Date; actor_name: string | null; action: string; patient_id: string | null; full_name: string | null; file_no: number | null; support: boolean }[]>`
+          SELECT a.at, a.actor_name, a.action, a.patient_id, p.full_name, p.file_no, a.support
+          FROM medlink.activity a LEFT JOIN medlink.patients p ON p.id = a.patient_id
+          ORDER BY a.at DESC LIMIT 200`;
+        return json(c, {
+          activity: rows.map((r) => ({
+            at: r.at.toISOString(), actor: r.actor_name, action: r.action, patientId: r.patient_id, patientName: r.full_name, fileNo: r.file_no, support: r.support,
+          })),
+        });
+      });
+    }));
+}

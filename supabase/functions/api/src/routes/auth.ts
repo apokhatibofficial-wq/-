@@ -1,7 +1,7 @@
 // /auth: sign-in, sign-out, the current user, and one-time links (setup / activation / reset).
 import type { Hono } from "hono";
 import { setCookie } from "hono/cookie";
-import { anonymous, csrfFor, route, sessionCookieName, signedIn } from "../app.ts";
+import { anonymous, csrfFor, isClinicSite, route, sessionCookieName, signedIn } from "../app.ts";
 import { completeLink, idleFor, inspectLink, login, logout, Passwords } from "../auth.ts";
 import { body, deps, type Env, error, json, principal, str } from "../http.ts";
 import { permissionsFor, type Principal } from "../permissions.ts";
@@ -12,6 +12,7 @@ export function me(p: Principal) {
     email: p.email,
     scope: p.scope,
     hospitalId: p.hospitalId,
+    clinicId: p.clinicId,
     roles: p.roles,
     permissions: permissionsFor(p.roles),
   };
@@ -32,7 +33,7 @@ export function authRoutes(app: Hono<Env>) {
       case "ok": {
         const p = r.principal;
         if (client === "web") {
-          setCookie(c, sessionCookieName(d.config.cookieSecure), r.token, {
+          setCookie(c, sessionCookieName(d.config.cookieSecure, isClinicSite(d, c.req.header("origin"))), r.token, {
             httpOnly: true,
             secure: d.config.cookieSecure,
             sameSite: "Strict",
@@ -64,7 +65,7 @@ export function authRoutes(app: Hono<Env>) {
   route(app, "POST", "/auth/logout", signedIn, async (c) => {
     const d = deps(c);
     await logout(d, principal(c));
-    setCookie(c, sessionCookieName(d.config.cookieSecure), "", {
+    setCookie(c, sessionCookieName(d.config.cookieSecure, isClinicSite(d, c.req.header("origin"))), "", {
       secure: d.config.cookieSecure,
       sameSite: "Strict",
       path: "/",

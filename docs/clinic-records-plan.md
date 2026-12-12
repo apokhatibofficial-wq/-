@@ -82,9 +82,13 @@ Date: 2026-12-09
    - clinic registry and onboarding wizard;
    - Supabase OAuth to create the clinic project;
    - Google OAuth to connect Drive.
-2. **Clinic API and web panel:**
+2. **Clinic API and web panel** (built 2026-12; see `docs/clinic-setup.md`, «المرحلة 2»):
    - patients, visits, prescriptions with printing, history and allergies;
    - staff and roles.
+   - Staff accounts live in the control plane (`users.scope = 'clinic'`, roles `clinic_manager` / `clinic_doctor` /
+     `clinic_reception`, 2FA mandatory). Clinical data lives only in the clinic's own database (schema `medlink`,
+     clinic migration v2), reached through the clinic project's Supavisor pooler.
+   - The panel is `web/clinic` at `clinic.medlink.website`, with its own session cookie (`__Host-medlink_clinic`).
 3. **Files and backups:** lab and imaging uploads (phone camera included), lab values over time, daily encrypted backup to Drive.
 4. **Appointments and invoices.**
 5. **Patient account:** phone sign-in and the full record view.

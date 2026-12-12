@@ -48,8 +48,17 @@ export const K = {
       SCHEMA_FAILED: 'فشل تحديث قاعدة بيانات العيادة.', DRIVE_FOLDER_MISSING: 'مجلد MEDLINK حُذف من Drive. أعد ربط Google لإنشاء مجلد جديد.',
       DRIVE_ALMOST_FULL: 'مساحة Google Drive للعيادة ممتلئة تقريبًا (أكثر من 90٪).', SECRET_UNREADABLE: 'تعذّر قراءة بيانات الربط المحفوظة. أعد الربط.',
       SUPABASE_INIT_FAILED: 'فشل إنشاء الخادم في Supabase.', SUPABASE_REMOVED: 'حُذف خادم العيادة من Supabase.',
+      EMAIL_TAKEN: 'هذا البريد مستخدم لحساب آخر.', CLINIC_HAS_ACCOUNTS: 'لا يمكن حذف عيادة لها حسابات.', NOT_FOUND: 'غير موجود.',
+      CLINIC_DB_UNREACHABLE: 'تعذّر الاتصال بقاعدة بيانات العيادة. أعد الفحص بعد قليل.', CLINIC_NOT_READY: 'خادم العيادة غير جاهز بعد.',
     } as Record<string, string>,
     generic: 'حدث خطأ غير متوقع.', network: 'لا يوجد اتصال بالخادم.', loading: 'جارٍ التحميل…',
+    step4: '٤. حساب مدير العيادة في لوحة العيادة',
+    accHow: 'يصل إلى بريد المدير رابط تفعيل لمرة واحدة صالح 24 ساعة. يختار كلمة المرور بنفسه ويفعّل التحقق بخطوتين، ثم يضيف أطباء العيادة والاستقبال من لوحته.',
+    accName: 'اسم المدير كما يظهر على الوصفات', accEmail: 'بريد المدير', accInvite: 'إرسال الدعوة', accSent: 'أُرسل رابط التفعيل إلى البريد.',
+    accNotSent: 'أُنشئ الحساب لكن تعذّر إرسال البريد. أعد الإرسال.', accResend: 'إرسال رابط جديد', accPanel: 'عنوان لوحة العيادة',
+    accStatus: { active: 'نشط', pending: 'بانتظار التفعيل', disabled: 'معطّل' } as Record<string, string>,
+    accRoles: { clinic_manager: 'مدير العيادة', clinic_doctor: 'طبيب', clinic_reception: 'استقبال' } as Record<string, string>,
+    accNeedsServer: 'تُفعَّل الحسابات بعد أن يصبح خادم العيادة جاهزًا.',
   },
   en: {
     tab: 'Clinics', sub: 'Patient records: every clinic has its own free Supabase server and Google Drive',
@@ -82,8 +91,17 @@ export const K = {
       SCHEMA_FAILED: 'Updating the clinic’s database failed.', DRIVE_FOLDER_MISSING: 'The MEDLINK folder was deleted from Drive. Connect Google again to make a new one.',
       DRIVE_ALMOST_FULL: 'The clinic’s Google Drive is almost full (over 90%).', SECRET_UNREADABLE: 'The stored connection cannot be read. Connect again.',
       SUPABASE_INIT_FAILED: 'Supabase failed to create the server.', SUPABASE_REMOVED: 'The clinic’s server was deleted in Supabase.',
+      EMAIL_TAKEN: 'This email is used by another account.', CLINIC_HAS_ACCOUNTS: 'A clinic with accounts cannot be deleted.', NOT_FOUND: 'Not found.',
+      CLINIC_DB_UNREACHABLE: 'The clinic database could not be reached. Check again shortly.', CLINIC_NOT_READY: 'The clinic server is not ready yet.',
     } as Record<string, string>,
     generic: 'Something went wrong.', network: 'No connection to the server.', loading: 'Loading…',
+    step4: '4. The clinic manager’s panel account',
+    accHow: 'A one-time activation link, valid for 24 hours, is emailed to the manager. They choose their own password and set up two-step sign-in, then add the clinic’s doctors and reception from their panel.',
+    accName: 'Manager’s name as printed on prescriptions', accEmail: 'Manager’s email', accInvite: 'Send invitation', accSent: 'The activation link was emailed.',
+    accNotSent: 'The account was created but the email could not be sent. Send again.', accResend: 'Send a new link', accPanel: 'Clinic panel address',
+    accStatus: { active: 'Active', pending: 'Awaiting activation', disabled: 'Disabled' } as Record<string, string>,
+    accRoles: { clinic_manager: 'Clinic manager', clinic_doctor: 'Doctor', clinic_reception: 'Reception' } as Record<string, string>,
+    accNeedsServer: 'Accounts can be activated once the clinic’s server is ready.',
   },
 };
 // Turkish uses the English texts until a translation is written.
@@ -344,6 +362,8 @@ function Drawer({ L, clinic, list, canEdit, flash, reload, onCreated, onClose }:
           </>
         ))}
 
+        {clinic && section(t.step4, <Accounts L={L} clinicId={clinic.id} ready={clinic.ready} ro={ro} defaults={{ name: clinic.ownerName ?? '', email: clinic.email ?? '' }} />)}
+
         {clinic && clinic.lastError && <div role="alert" className="alert alert-danger">{t.errors[clinic.lastError] ?? clinic.lastError}</div>}
         {err && <div role="alert" className="alert alert-danger">{err}</div>}
 
@@ -357,5 +377,61 @@ function Drawer({ L, clinic, list, canEdit, flash, reload, onCreated, onClose }:
         )}
       </div>
     </div>
+  );
+}
+
+type Account = { id: string; email: string; displayName: string | null; role: string; status: string; has2fa: boolean; createdAt: string; lastSeenAt: string | null };
+
+/** Phase 2: the clinic manager's account for clinic.medlink.website. The manager adds the rest of the team there. */
+function Accounts({ L, clinicId, ready, ro, defaults }: { L: Lang; clinicId: string; ready: boolean; ro: boolean; defaults: { name: string; email: string } }) {
+  const t = tx(L);
+  const [data, setData] = useState<{ accounts: Account[]; panelUrl: string | null } | null>(null);
+  const [f, setF] = useState(defaults);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const load = useCallback(() => api<{ accounts: Account[]; panelUrl: string | null }>('GET', `/admin/clinics/${clinicId}/accounts`).then(setData).catch(() => undefined), [clinicId]);
+  useEffect(() => { void load(); }, [load]);
+  const fail = (e: unknown) => setMsg({ ok: false, text: e instanceof ApiError ? (e.code === 'NETWORK' ? t.network : t.errors[e.code] ?? t.generic) : t.generic });
+  async function invite() {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await api<{ emailSent: boolean }>('POST', `/admin/clinics/${clinicId}/accounts`, { email: f.email.trim(), displayName: f.name.trim() });
+      setMsg({ ok: r.emailSent, text: r.emailSent ? t.accSent : t.accNotSent }); await load();
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  }
+  async function resend(a: Account) {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await api<{ emailSent: boolean }>('POST', `/admin/clinics/${clinicId}/accounts/${a.id}/link`, {});
+      setMsg({ ok: r.emailSent, text: r.emailSent ? t.accSent : t.accNotSent });
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  }
+  if (!data) return <span className="note">{t.loading}</span>;
+  return (
+    <>
+      {data.panelUrl && <div className="note">{t.accPanel}: <a className="btn-link" href={data.panelUrl} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{data.panelUrl.replace(/^https?:\/\//, '')}</bdi></a></div>}
+      {data.accounts.map(a => (
+        <div key={a.id} className="card" style={{ padding: 12, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: 160 }}>
+            <div style={{ fontWeight: 600 }}>{a.displayName ?? a.email}</div>
+            <div className="note"><bdi dir="ltr">{a.email}</bdi> · {t.accRoles[a.role] ?? a.role}</div>
+          </div>
+          <span className="chip">{t.accStatus[a.status] ?? a.status}{a.has2fa ? ' · 2FA' : ''}</span>
+          {!ro && a.status !== 'disabled' && <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void resend(a)}>{t.accResend}</button>}
+        </div>
+      ))}
+      {!ro && !data.accounts.some(a => a.role === 'clinic_manager') && (
+        <>
+          <span className="note">{t.accHow}</span>
+          {!ready && <div className="alert alert-warn">{t.accNeedsServer}</div>}
+          <div className="grid-2">
+            <label className="field"><span>{t.accName}</span><input className="input" value={f.name} maxLength={120} onChange={e => setF({ ...f, name: e.target.value })} /></label>
+            <label className="field"><span>{t.accEmail}</span><input className="input" dir="ltr" type="email" value={f.email} maxLength={254} onChange={e => setF({ ...f, email: e.target.value })} /></label>
+          </div>
+          <button type="button" className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={busy || !f.email.trim() || f.name.trim().length < 2} onClick={() => void invite()}>{t.accInvite}</button>
+        </>
+      )}
+      {msg && <div role="status" className={'alert ' + (msg.ok ? 'alert-ok' : 'alert-danger')}>{msg.text}</div>}
+    </>
   );
 }

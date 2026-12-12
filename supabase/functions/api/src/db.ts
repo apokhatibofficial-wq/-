@@ -1,4 +1,4 @@
-// Database access. Every transaction sets the RLS context (app.scope, app.hospital_id) from the server-side
+// Database access. Every transaction sets the RLS context (app.scope, app.hospital_id, app.clinic_id) from the server-side
 // principal, never from the request. The API connects as medlink_app, which is not the table owner, so
 // row-level security always applies.
 import postgres from "postgres";
@@ -7,8 +7,9 @@ export type Tx = postgres.TransactionSql<Record<string, unknown>>;
 export type Sql = postgres.Sql<Record<string, unknown>>;
 
 export interface DbScope {
-  scope: "system" | "company" | "hospital";
+  scope: "system" | "company" | "hospital" | "clinic";
   hospitalId: string | null;
+  clinicId?: string | null;
 }
 
 export const Scopes = {
@@ -18,6 +19,10 @@ export const Scopes = {
   hospital(hospitalId: string | null): DbScope {
     if (!hospitalId) throw new Error("hospital id required");
     return { scope: "hospital", hospitalId };
+  },
+  clinic(clinicId: string | null): DbScope {
+    if (!clinicId) throw new Error("clinic id required");
+    return { scope: "clinic", hospitalId: null, clinicId };
   },
 };
 
@@ -41,7 +46,8 @@ export class Db {
 
   run<T>(scope: DbScope, work: (tx: Tx) => Promise<T>): Promise<T> {
     return this.sql.begin(async (tx) => {
-      await tx`SELECT set_config('app.scope', ${scope.scope}, true), set_config('app.hospital_id', ${scope.hospitalId ?? ""}, true)`;
+      await tx`SELECT set_config('app.scope', ${scope.scope}, true), set_config('app.hospital_id', ${scope.hospitalId ?? ""}, true),
+                      set_config('app.clinic_id', ${scope.clinicId ?? ""}, true)`;
       return await work(tx);
     }) as Promise<T>;
   }

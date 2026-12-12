@@ -149,6 +149,17 @@ export const Supabase = {
     });
   },
 
+  /** The project's Supavisor (pooler) host, where the clinic panel connects. OAuth scope database:read. */
+  async poolerHost(f: Fetch, token: string, ref: string): Promise<string> {
+    const r = await call(f, "SUPABASE", `${SupabaseApi}/v1/projects/${ref}/config/database/pooler`, { headers: { authorization: "Bearer " + token } });
+    const list = Array.isArray(r) ? r : [r];
+    const primary = list.find((x) => x?.database_type === "PRIMARY") ?? list[0];
+    const host = typeof primary?.db_host === "string" ? primary.db_host.toLowerCase() : "";
+    // Only a Supabase host: the database password is sent there.
+    if (!/^[a-z0-9.-]{1,120}\.supabase\.(com|co)$/.test(host)) throw new ProviderError("SUPABASE_UNEXPECTED");
+    return host;
+  },
+
   /** Runs SQL in the clinic's database (Management API, beta). Several statements run as one implicit transaction. */
   async query(f: Fetch, token: string, ref: string, sql: string): Promise<Record<string, unknown>[]> {
     const r = await call(f, "SUPABASE", `${SupabaseApi}/v1/projects/${ref}/database/query`, {
