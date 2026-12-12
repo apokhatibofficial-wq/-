@@ -39,7 +39,6 @@ export function Patients() {
           <h1 className="cl-h1">{t.nav.patients}</h1>
           <p className="cl-sub">{t.patientsSub}</p>
         </div>
-        {can.write && <button className="cl-btn cl-btn-primary" onClick={() => newPatient()}><Icon name="plus" />{t.newPatient}</button>}
       </div>
       <div className="cl-searchbar">
         <Icon name="search" size={20} />
