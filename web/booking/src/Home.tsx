@@ -383,7 +383,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
   );
 }
 
-export type SitePage = 'home' | 'team';
+export type SitePage = 'home' | 'team' | 'rx';
 
 /** The site's header, shared by the home page and /team. On /team the section links go back to the home page. */
 export function SiteHeader({ lang, onLang, page = 'home' }: { lang: HomeLang; onLang: (l: HomeLang) => void; page?: SitePage }) {

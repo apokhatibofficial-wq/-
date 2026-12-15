@@ -1,0 +1,34 @@
+/* medlink.website/rx/{token} (RxCheck.tsx): one calm card on ivory, in the home page's identity. */
+.rxc { --ok: #1d7a4f; --ok-soft: #e6f3ec; --bad: #b42318; --bad-soft: #fbeceb; --warn: #9a6700; --warn-soft: #fdf4e1; }
+.rxc-main { background: var(--ivory); padding: 72px 0 96px; }
+.rxc-card { position: relative; max-width: 620px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 2px; padding: 48px 48px 36px; text-align: center; box-shadow: 0 24px 60px -32px rgba(16, 16, 56, .25); }
+.rxc-card::before { content: ''; position: absolute; inset-inline: 0; top: 0; height: 3px; background: var(--night); }
+.rxc-valid::before { background: var(--ok); }
+.rxc-voided::before { background: var(--bad); }
+.rxc-unknown::before, .rxc-error::before { background: var(--warn); }
+.rxc-eyebrow { margin: 0 0 26px; font-size: 11px; letter-spacing: .26em; text-transform: uppercase; color: var(--accent-2); font-weight: 600; }
+[dir='rtl'] .rxc-eyebrow { letter-spacing: .04em; font-size: 13px; }
+.rxc-seal { width: 76px; height: 76px; margin: 0 auto 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ivory); color: var(--night); }
+.rxc-seal svg { width: 38px; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.rxc-valid .rxc-seal { background: var(--ok-soft); color: var(--ok); box-shadow: 0 0 0 8px rgba(29, 122, 79, .06); }
+.rxc-voided .rxc-seal { background: var(--bad-soft); color: var(--bad); box-shadow: 0 0 0 8px rgba(180, 35, 24, .05); }
+.rxc-unknown .rxc-seal, .rxc-error .rxc-seal { background: var(--warn-soft); color: var(--warn); }
+.rxc-spin { width: 30px; height: 30px; border: 2.5px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: rxc-spin .8s linear infinite; }
+@keyframes rxc-spin { to { transform: rotate(360deg); } }
+.rxc-card h1 { margin: 0; font-family: var(--display); font-weight: 500; font-size: clamp(28px, 5vw, 38px); color: var(--night); line-height: 1.2; }
+[dir='rtl'] .rxc-card h1 { font-family: var(--naskh); font-weight: 700; }
+.rxc-sub { margin: 12px auto 0; max-width: 440px; color: #4a5072; font-size: 15.5px; line-height: 1.7; }
+.rxc-retry { margin-top: 22px; font: inherit; font-size: 14px; font-weight: 600; color: var(--night); background: none; border: 1px solid var(--night); border-radius: 2px; padding: 10px 22px; cursor: pointer; }
+.rxc-retry:hover { background: var(--night); color: #fff; }
+.rxc-facts { margin: 34px 0 0; padding: 0; border-top: 1px solid var(--line); text-align: start; }
+.rxc-facts > div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.rxc-facts dt { color: #6a7092; font-size: 13.5px; }
+.rxc-facts dd { margin: 0; color: var(--night); font-weight: 600; font-size: 15.5px; }
+.rxc-facts dd small { display: block; font-weight: 400; color: #6a7092; font-size: 13.5px; margin-top: 2px; }
+.rxc-privacy { margin: 26px auto 0; max-width: 460px; font-size: 12.5px; line-height: 1.7; color: #7a809e; }
+@media (max-width: 600px) {
+  .rxc-main { padding: 36px 0 56px; }
+  .rxc-card { padding: 36px 22px 28px; }
+  .rxc-facts > div { grid-template-columns: 1fr; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .rxc-spin { animation-duration: 2.4s; } }

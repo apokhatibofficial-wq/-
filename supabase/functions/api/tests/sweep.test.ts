@@ -35,6 +35,8 @@ const Public = [
   "GET /public/oauth/supabase", "GET /public/oauth/google",
   // Home page (2026-12-10): the demo-request form, emailed to CONTACT_EMAIL; nothing stored; rate-limited.
   "POST /public/contact",
+  // Prescription QR code (2026-12-15): signed token only; answers valid/voided, clinic, doctor, date, count; never the patient or medicines.
+  "GET /public/rx/{token}",
 ];
 
 /** The approved access rule of every other endpoint: the same table as the .NET API, plus the scheduler's endpoint. */
@@ -149,7 +151,7 @@ const auditCount = async () => (await ownerSql<{ n: number }[]>`SELECT count(*):
 test("Acceptance 25: every endpoint declares who may call it; only the reviewed public ones are open", async () => {
   await TestApi.create();
   const eps = endpoints();
-  assertEquals(eps.length, 114);
+  assertEquals(eps.length, 115);
   for (const e of eps) {
     const isPublic = Public.includes(key(e));
     assert(isPublic || e.rule !== "anonymous", `${key(e)} has no access rule`);

@@ -5,7 +5,7 @@
 // Who may do what (owner can change it later): the manager does everything; a doctor works on patients and their
 // medical records; reception registers and finds patients and sees their allergies, but not visits or prescriptions.
 import type { Hono } from "hono";
-import { permission, route } from "../app.ts";
+import { anonymous, permission, route } from "../app.ts";
 import { revokeUserSessions } from "../auth.ts";
 import { audit, isUniqueViolation, Scopes, type Tx } from "../db.ts";
 import { trySend } from "../email.ts";
@@ -13,6 +13,7 @@ import { body, type Ctx, deps, type Env, json, principal, requireJsonType } from
 import { has, type Principal, Roles } from "../permissions.ts";
 import { ClinicUnavailable, onClinic } from "../clinics/connection.ts";
 import { date, flag, instant, Invalid, isUuid, line, list, num, object, oneOf, phone, text } from "../clinics/fields.ts";
+import { readRxToken, rxCodes } from "../clinics/rxcode.ts";
 import { foldSearch, patientSearchText, searchTerms } from "../clinics/text.ts";
 import { type ClinicUserRow, inviteClinicUser, isEmail, listClinicUsers, sendUserLink } from "../users.ts";
 
@@ -260,6 +261,12 @@ const rxDto = (r: RxRow) => ({
   items: r.items,
 });
 
+/** A prescription as the panel sees it, with the QR token and pickup code its paper prints. */
+async function rxOut(c: Ctx, clinicId: string, r: RxRow) {
+  const codes = await rxCodes(deps(c).config, clinicId, r.id);
+  return { ...rxDto(r), qrToken: codes.token, pickupCode: codes.pickupCode };
+}
+
 function parseRx(b: Record<string, unknown>) {
   const items = list(b, "items", 30).map((it, i) => ({
     drug: line(it, "drug", 160, true) ?? (() => { throw new Invalid(`items.${i}.drug`, "REQUIRED"); })(),
@@ -501,7 +508,8 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         const out: Record<string, unknown> = { patient: patientDto(pt), ...(await historyOf(tx, pt.id, clinical)) };
         if (clinical) {
           out.visits = (await tx<VisitRow[]>`${visitSelect(tx)} WHERE patient_id = ${pt.id} ORDER BY visit_at DESC LIMIT 200`).map(visitDto);
-          out.prescriptions = (await tx<RxRow[]>`${rxSelect(tx)} WHERE r.patient_id = ${pt.id} ORDER BY r.issued_at DESC LIMIT 200`).map(rxDto);
+          const rxs = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.patient_id = ${pt.id} ORDER BY r.issued_at DESC LIMIT 200`;
+          out.prescriptions = await Promise.all(rxs.map((r) => rxOut(c, clinicId, r)));
         }
         return json(c, out);
       });
@@ -604,7 +612,7 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         if (rxId) await activity(tx, a, "prescription_create", pt.id, rxId);
         const [visit] = await tx<VisitRow[]>`${visitSelect(tx)} WHERE id = ${r.id}`;
         const prescription = rxId ? (await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`)[0] : null;
-        return json(c, { visit: visitDto(visit), prescription: prescription ? rxDto(prescription) : null }, 201);
+        return json(c, { visit: visitDto(visit), prescription: prescription ? await rxOut(c, clinicId, prescription) : null }, 201);
       });
     }));
 
@@ -651,7 +659,7 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         await tx`UPDATE medlink.patients SET updated_at = now() WHERE id = ${pt.id}`;
         await activity(tx, a, "prescription_create", pt.id, id);
         const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${id}`;
-        return json(c, { prescription: rxDto(r) }, 201);
+        return json(c, { prescription: await rxOut(c, clinicId, r) }, 201);
       });
     }));
 
@@ -672,7 +680,7 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         await tx`UPDATE medlink.prescriptions SET voided_at = now(), voided_by = ${a.id}, void_reason = ${reason} WHERE id = ${rxId}`;
         await activity(tx, a, "prescription_void", pt.id, rxId);
         const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`;
-        return json(c, { prescription: rxDto(r) });
+        return json(c, { prescription: await rxOut(c, clinicId, r) });
       });
     }));
 
@@ -861,6 +869,38 @@ export function clinicPanelRoutes(app: Hono<Env>) {
           activity: rows.map((r) => ({
             at: r.at.toISOString(), actor: r.actor_name, action: r.action, patientId: r.patient_id, patientName: r.full_name, fileNo: r.file_no, support: r.support,
           })),
+        });
+      });
+    }));
+}
+
+/**
+ * The page the prescription's QR code opens (medlink.website/rx/<token>), for anyone holding the paper: is it genuine,
+ * and is it still valid. It answers with the clinic, the doctor, the date and how many medicines, never the patient or
+ * the medicines. A token that is not signed by MEDLINK is refused before any clinic database is asked.
+ */
+export function clinicRxPublicRoutes(app: Hono<Env>) {
+  route(app, "GET", "/public/rx/:token", anonymous, (c) =>
+    guarded(c, async () => {
+      c.header("Cache-Control", "no-store");
+      const t = await readRxToken(deps(c).config, c.req.param("token")!);
+      if (!t) return err(c, "NOT_FOUND", 404);
+      const [reg] = await deps(c).db.run(Scopes.system, (tx) => tx<{ name: string }[]>`SELECT name FROM clinics WHERE id = ${t.clinicId}`);
+      if (!reg) return err(c, "NOT_FOUND", 404);
+      return await onClinic(deps(c), t.clinicId, async (tx) => {
+        const [r] = await tx<{ doctor_name: string | null; doctor_title: string | null; issued_at: Date; voided_at: Date | null; items: number }[]>`
+          SELECT r.doctor_name, r.doctor_title, r.issued_at, r.voided_at,
+                 (SELECT count(*)::int FROM medlink.prescription_items i WHERE i.prescription_id = r.id) AS items
+          FROM medlink.prescriptions r WHERE r.id = ${t.rxId}`;
+        if (!r) return err(c, "NOT_FOUND", 404);
+        const print = await printSettings(tx, reg.name);
+        return json(c, {
+          status: r.voided_at === null ? "valid" : "voided",
+          clinic: { name: print.printName, specialty: print.printSpecialty },
+          doctorName: r.doctor_name,
+          doctorTitle: r.doctor_title,
+          issuedAt: r.issued_at.toISOString(),
+          items: r.items,
         });
       });
     }));

@@ -64,6 +64,7 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
         print: me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null },
         doctorName: p.doctorName ?? me.me.displayName, doctorTitle: p.doctorTitle ?? me.me.title, licenseNo: me.me.licenseNo,
         patient, issuedAt: p.issuedAt, items: p.items, notes: p.notes,
+        verify: { qrToken: p.qrToken, pickupCode: p.pickupCode },
       } : null;
       onSaved(result, paper);
     } catch (e) { setErr(failure(t, e)); } finally { setBusy(false); }

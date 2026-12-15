@@ -67,6 +67,8 @@ function rateLimitKeys(d: AppDeps, method: string, path: string, ip: string): [s
   if (startsWithSegments(path, "/scan")) return [["s:" + ip], [c.scanRatePerIp]];
   // The home page's demo-request form: a few per minute from one address, and a ceiling for everyone together.
   if (method === "POST" && path === "/public/contact") return [["c:" + ip, "cn:" + net24(ip), "c:all"], [2, 5, 10]];
+  // The prescription check behind the QR code: a person scans one paper at a time.
+  if (method === "GET" && path.startsWith("/public/rx/")) return [["rx:" + ip, "rxn:" + net24(ip)], [20, 60]];
   return [[], []];
 }
 

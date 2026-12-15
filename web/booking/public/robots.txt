@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /rx/
 
 Sitemap: https://medlink.website/sitemap.xml

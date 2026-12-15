@@ -74,7 +74,7 @@ export function Settings() {
                 patient: { fullName: l === 'ar' ? 'اسم المريض' : 'Patient name', birthDate: null, birthDateEstimated: false, fileNo: 1 },
                 issuedAt: new Date().toISOString(),
                 items: [{ drug: 'Amoxicillin 500 mg', dose: l === 'ar' ? 'كبسولة' : '1 capsule', frequency: t.freq[2], duration: l === 'ar' ? '7 أيام' : '7 days', instructions: null }],
-                notes: null,
+                notes: null, verify: 'sample',
               }} />
             </div>
           </div>

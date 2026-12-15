@@ -8,3 +8,7 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# Each /rx/ address is one patient's prescription check: never indexed.
+/rx/*
+  X-Robots-Tag: noindex, nofollow

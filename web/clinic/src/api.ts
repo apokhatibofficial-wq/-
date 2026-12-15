@@ -20,6 +20,8 @@ export type RxItem = { drug: string; dose: string | null; frequency: string | nu
 export type Prescription = {
   id: string; visitId: string | null; doctorName: string | null; doctorTitle: string | null; issuedAt: string; notes: string | null;
   voided: boolean; voidReason: string | null; items: RxItem[];
+  /** What the paper prints: the QR code's token (medlink.website/rx/<token>) and the 4-digit pickup code. */
+  qrToken: string; pickupCode: string;
 };
 export type PatientRecord = {
   patient: Patient; allergies: Allergy[]; conditions?: Condition[]; medications?: Medication[]; visits?: Visit[]; prescriptions?: Prescription[];

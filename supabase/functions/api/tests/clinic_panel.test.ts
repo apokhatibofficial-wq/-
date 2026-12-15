@@ -208,6 +208,24 @@ test("Clinic panel: the medical record — allergies, history, medicines, visits
   assertEquals(visit.body.prescription.items.map((i: any) => i.drug), ["Amlodipine 10mg", "Paracetamol 500mg"]);
   const vid = visit.body.visit.id, rxid = visit.body.prescription.id;
 
+  // The paper's QR code and pickup code: the same every time for one prescription, different for another.
+  const qr = visit.body.prescription.qrToken as string;
+  assertMatch(qr, /^[0-9A-Z]{26}-[0-9a-f]{32}-[0-9a-f]{16}$/);
+  assertMatch(visit.body.prescription.pickupCode, /^[0-9]{4}$/);
+  assert(!qr.includes("مريض"), "no patient data in the QR code");
+  // Anyone holding the paper can check it: the clinic, the doctor, the date and how many medicines, nothing about the patient.
+  const pub = api.anonymous();
+  let chk = await pub.get(`/public/rx/${qr}`);
+  assertEquals(chk.status, 200, JSON.stringify(chk.body));
+  assertEquals([chk.body.status, chk.body.items, chk.body.doctorName, chk.body.doctorTitle], ["valid", 2, "د. سامر", "اختصاصي داخلية"]);
+  assertEquals(Object.keys(chk.body).sort(), ["clinic", "doctorName", "doctorTitle", "issuedAt", "items", "status"]);
+  assert(!JSON.stringify(chk.body).includes("مريض تجريبي") && !JSON.stringify(chk.body).includes("Amlodipine"));
+  // An altered or made-up code is refused, whichever part is changed.
+  const flip = (s: string, i: number) => s.slice(0, i) + (s[i] === "0" ? "1" : "0") + s.slice(i + 1);
+  for (const bad of [flip(qr, qr.length - 1), flip(qr, 40), flip(qr, 3), "x", qr.toLowerCase()]) {
+    assertEquals((await pub.get(`/public/rx/${encodeURIComponent(bad)}`)).status, 404, bad);
+  }
+
   // Bad vitals and half a blood pressure are refused, by field.
   assertEquals((await d.post(`/clinic/patients/${pid}/visits`, { vitals: { bpSys: 120 } })).body.field, "bpDia");
   assertEquals((await d.post(`/clinic/patients/${pid}/visits`, { vitals: { tempC: 50 } })).body.field, "tempC");
@@ -233,10 +251,14 @@ test("Clinic panel: the medical record — allergies, history, medicines, visits
   const v = await d.post(`/clinic/patients/${pid}/prescriptions/${rxid}/void`, { reason: "جرعة خاطئة" });
   assertEquals([v.status, v.body.prescription.voided], [200, true]);
   assertEquals((await d.post(`/clinic/patients/${pid}/prescriptions/${rxid}/void`, { reason: "مرة ثانية" })).body.error, "ALREADY_VOIDED");
+  chk = await pub.get(`/public/rx/${qr}`);
+  assertEquals([chk.status, chk.body.status], [200, "voided"]);
 
   // A prescription on its own, then the drug suggestions learn from it (voided ones are left out).
   const rx2 = await d.post(`/clinic/patients/${pid}/prescriptions`, { visitId: vid, items: [{ drug: "Amlodipine 5mg", dose: "حبة", frequency: "مرة يوميًا" }] });
   assertEquals(rx2.status, 201, JSON.stringify(rx2.body));
+  assert(rx2.body.prescription.qrToken !== qr);
+  assertEquals((await d.get(`/clinic/patients/${pid}`)).body.prescriptions.find((x: any) => x.id === rxid).qrToken, qr);
   assertEquals((await d.post(`/clinic/patients/${pid}/prescriptions`, { visitId: "00000000-0000-0000-0000-000000000000", items: [{ drug: "x" }] })).body.field, "visitId");
   const drugs = await d.get("/clinic/drugs?q=amlo");
   assertEquals(drugs.body.drugs.map((x: any) => x.drug), ["Amlodipine 5mg"]);

@@ -41,6 +41,7 @@ export function PatientRecordPage({ id }: { id: string }) {
     print: printSettings, doctorName: rx.doctorName, doctorTitle: rx.doctorTitle,
     licenseNo: rx.doctorName === me.me.displayName ? me.me.licenseNo : null,
     patient: p, issuedAt: rx.issuedAt, items: rx.items, notes: rx.notes,
+    verify: { qrToken: rx.qrToken, pickupCode: rx.pickupCode },
   });
   const rxByVisit = new Map((rec.prescriptions ?? []).filter(r => r.visitId).map(r => [r.visitId!, r]));
   const lastVitals = (rec.visits ?? []).find(v => Object.values(v.vitals).some(x => x != null))?.vitals ?? null;
