@@ -15,11 +15,13 @@ type PersonText = {
   storyTitle: string; chapters: [string, string][];
   expTitle: string; expertise: [IconName, string, string][];
 };
-type Person = { slug: string; photo: string; vertical: string; mono: string; ar: PersonText; en: PersonText };
+/** lead: the leadership cards on /team; team: the team members below them. */
+type Person = { slug: string; group: 'lead' | 'team'; photo: string; vertical: string; mono: string; ar: PersonText; en: PersonText };
 
 export const PEOPLE: Person[] = [
   {
     slug: 'abdulrahman-khatib',
+    group: 'lead',
     photo: '/assets/team/abdulrahman-khatib.webp',
     vertical: 'FOUNDER · CEO · MEDLINK',
     mono: 'AK',
@@ -78,6 +80,7 @@ export const PEOPLE: Person[] = [
   },
   {
     slug: 'hussein-ez-alden',
+    group: 'lead',
     photo: '/assets/team/hussein-ez-alden.webp',
     vertical: 'CO-FOUNDER · CMO · MEDLINK',
     mono: 'HE',
@@ -132,6 +135,63 @@ export const PEOPLE: Person[] = [
       ],
     },
   },
+  {
+    slug: 'iyas-khatib',
+    group: 'team',
+    photo: '/assets/team/iyas-khatib.webp',
+    vertical: 'MARKETING · IDLIB & NORTHERN SYRIA · MEDLINK',
+    mono: 'IK',
+    ar: {
+      title: 'إياس الخطيب (Iyas Khatib) — مدير التسويق في إدلب والشمال السوري | MEDLINK',
+      kicker: 'الفريق — التسويق',
+      name: 'إياس الخطيب',
+      altName: 'Iyas Khatib',
+      role: 'مدير التسويق في إدلب والشمال السوري',
+      lead: 'مدير التسويق في MEDLINK لمنطقة إدلب والشمال السوري، وطالب صيدلة يجمع بين فهم العمل الصحي من الداخل والعمل الميداني مع الأطباء والعيادات والصيدليات في المنطقة.',
+      card: 'يقود حضور MEDLINK في إدلب والشمال السوري، ويعرّف الأطباء والعيادات والصيدليات بالمنصة ويرافقهم في الانضمام إليها.',
+      facts: [['المنصب', 'مدير التسويق'], ['النطاق', 'إدلب والشمال السوري'], ['الدراسة', 'طالب صيدلة']],
+      photoAlt: 'إياس الخطيب (Iyas Khatib)، مدير التسويق في MEDLINK لإدلب والشمال السوري',
+      ticker: ['إدلب', 'الشمال السوري', 'التسويق الميداني', 'الأطباء والعيادات', 'الصيدليات', 'الوصفة الإلكترونية', 'الشراكات المحلية', 'تجربة العملاء'],
+      storyTitle: 'من قلب المنطقة، بلغة أهلها',
+      chapters: [
+        ['الدور', 'إياس الخطيب مدير التسويق في MEDLINK لمنطقة إدلب والشمال السوري، مسؤول عن تعريف الأطباء والعيادات والمراكز الطبية والصيدليات بالمنصة، وبناء حضورها في المنطقة.'],
+        ['الخلفية', 'يدرس الصيدلة، فيعرف لغة الدواء والوصفة الطبية من الداخل، ويفهم ما يحتاجه الطبيب والصيدلي في يومهما، وهو ما يجعل حديثه عن MEDLINK حديث من يعرف القطاع لا من يصفه من بعيد.'],
+        ['الميدان', 'يعمل على الأرض مع المنشآت الصحية في إدلب والشمال السوري، فيستمع إلى احتياجاتها، ويرافقها في الانضمام إلى المنصة، وينقل ملاحظاتها إلى الفريق لتبقى MEDLINK قريبة من واقع المنطقة.'],
+      ],
+      expTitle: 'حضور MEDLINK على أرض الشمال السوري',
+      expertise: [
+        ['target', 'التسويق الميداني', 'تعريف المنشآت الصحية في إدلب والشمال السوري بالمنصة وقيمتها.'],
+        ['people', 'الأطباء والعيادات', 'تواصل مباشر مع الأطباء والعيادات ومرافقتهم في الانضمام إلى MEDLINK.'],
+        ['network', 'الصيدليات والوصفة الإلكترونية', 'ربط الصيدليات بالمنصة لتصلها الوصفات الإلكترونية من الأطباء مباشرة.'],
+        ['compass', 'معرفة المنطقة', 'فهم احتياجات القطاع الصحي في الشمال السوري ونقلها إلى فريق المنتج.'],
+      ],
+    },
+    en: {
+      title: 'Iyas Khatib — Marketing Manager, Idlib & Northern Syria | MEDLINK | إياس الخطيب',
+      kicker: 'Team — Marketing',
+      name: 'Iyas Khatib',
+      altName: 'إياس الخطيب',
+      role: 'Marketing Manager, Idlib & Northern Syria',
+      lead: 'MEDLINK’s Marketing Manager for Idlib and Northern Syria, and a pharmacy student who pairs an insider’s understanding of healthcare with field work alongside the region’s doctors, clinics and pharmacies.',
+      card: 'Leads MEDLINK’s presence in Idlib and Northern Syria, introducing doctors, clinics and pharmacies to the platform and guiding them as they join.',
+      facts: [['Role', 'Marketing Manager'], ['Region', 'Idlib & Northern Syria'], ['Studies', 'Pharmacy student']],
+      photoAlt: 'Iyas Khatib (إياس الخطيب), MEDLINK Marketing Manager for Idlib and Northern Syria',
+      ticker: ['Idlib', 'Northern Syria', 'Field marketing', 'Doctors & clinics', 'Pharmacies', 'e-Prescriptions', 'Local partnerships', 'Customer experience'],
+      storyTitle: 'From the heart of the region, in its own language.',
+      chapters: [
+        ['Role', 'Iyas Khatib is MEDLINK’s Marketing Manager for Idlib and Northern Syria. He introduces doctors, clinics, medical centres and pharmacies to the platform and builds its presence across the region.'],
+        ['Background', 'As a pharmacy student he knows the language of medicines and prescriptions from the inside, and understands what doctors and pharmacists need in their day. When he talks about MEDLINK, he speaks as someone who knows the field, not someone describing it from afar.'],
+        ['Field', 'He works on the ground with healthcare facilities in Idlib and Northern Syria: listening to what they need, guiding them as they join the platform, and bringing their feedback back to the team so MEDLINK stays close to the region’s reality.'],
+      ],
+      expTitle: 'MEDLINK on the ground in Northern Syria',
+      expertise: [
+        ['target', 'Field marketing', 'Introducing healthcare facilities in Idlib and Northern Syria to the platform and its value.'],
+        ['people', 'Doctors & clinics', 'Direct contact with doctors and clinics, and guiding them as they join MEDLINK.'],
+        ['network', 'Pharmacies & e-Prescriptions', 'Connecting pharmacies to the platform so prescriptions reach them from doctors directly.'],
+        ['compass', 'Knowing the region', 'Understanding what healthcare in Northern Syria needs and bringing it to the product team.'],
+      ],
+    },
+  },
 ];
 
 const C = {
@@ -148,6 +208,8 @@ const C = {
     teamLead: 'خلف كل موعد يُحجز بسلاسة، وكل ملف طبي يُفتح في ثانية، فريق يؤمن أن التقنية الصحية يجب أن تكون دقيقة وآمنة وعربية في روحها.',
     leadersEyebrow: 'فريق القيادة',
     leadersTitle: 'القيادة',
+    crewEyebrow: 'فريق العمل',
+    crewTitle: 'الفريق',
     valuesEyebrow: 'ما نلتزم به',
     valuesTitle: 'مبادئ تقود كل سطر نكتبه',
     values: [
@@ -171,6 +233,8 @@ const C = {
     teamLead: 'Behind every appointment booked without friction, and every medical record opened in a second, is a team that believes healthcare technology must be precise, secure and built for the people who use it.',
     leadersEyebrow: 'Leadership team',
     leadersTitle: 'Leadership',
+    crewEyebrow: 'Our people',
+    crewTitle: 'The team',
     valuesEyebrow: 'What we stand for',
     valuesTitle: 'Principles behind every line we write',
     values: [
@@ -332,7 +396,19 @@ export function TeamPage({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLan
               <h2>{c.leadersTitle}</h2>
             </div>
             <div className="tm-cards">
-              {PEOPLE.map((p) => <MemberCard key={p.slug} p={p} lang={lang} />)}
+              {PEOPLE.filter((p) => p.group === 'lead').map((p) => <MemberCard key={p.slug} p={p} lang={lang} />)}
+            </div>
+          </div>
+        </section>
+
+        <section className="hm-section tm-crew-sec">
+          <div className="hm-wrap">
+            <div className="hm-head2 rv">
+              <p className="hm-eyebrow">{c.crewEyebrow}</p>
+              <h2>{c.crewTitle}</h2>
+            </div>
+            <div className="tm-cards tm-cards-crew">
+              {PEOPLE.filter((p) => p.group === 'team').map((p) => <MemberCard key={p.slug} p={p} lang={lang} />)}
             </div>
           </div>
         </section>

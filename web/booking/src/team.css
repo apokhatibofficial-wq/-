@@ -142,6 +142,10 @@
 
 /* Member cards */
 .tm-leaders-sec { background: #fff; }
+/* The team below the leadership: three narrower cards a row, under the same white background. */
+.tm-crew-sec { background: #fff; padding-top: 0; }
+.tm-cards-crew { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tm-cards-crew .tm-card-name { font-size: clamp(24px, 2.2vw, 30px); }
 .tm-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(28px, 4vw, 56px); }
 .tm-card { position: relative; display: flex; flex-direction: column; color: inherit; text-decoration: none; background: #fff; border: 1px solid var(--line); transition: border-color .4s var(--ease), box-shadow .5s var(--ease), transform .5s var(--ease); }
 .tm-card::after { content: ''; position: absolute; top: -1px; inset-inline: 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .5s var(--ease); }
@@ -195,6 +199,7 @@
   .tm-exp li:nth-child(3) { border-inline-start: 0; }
   .tm-exp li:nth-child(n + 3) { border-top: 1px solid rgba(185, 194, 242, .16); }
   .tm-values { grid-template-columns: 1fr; }
+  .tm-cards-crew { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tm-values li, .tm-values li:first-child { padding: 28px 0; border-inline-start: 0; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 600px) {
@@ -207,7 +212,7 @@
   .tm-facts > div, .tm-facts > div:first-child { padding: 16px 0; border-inline-start: 0; border-bottom: 1px solid rgba(255, 255, 255, .12); }
   .tm-ticker { padding: 16px 0; }
   .tm-chapters li { grid-template-columns: 1fr; gap: 8px; }
-  .tm-cards { grid-template-columns: 1fr; }
+  .tm-cards, .tm-cards-crew { grid-template-columns: 1fr; }
   .tm-ch-num { font-size: 42px; }
   .tm-exp { grid-template-columns: 1fr; }
   .tm-exp li, .tm-exp li:nth-child(3) { border-inline-start: 0; }

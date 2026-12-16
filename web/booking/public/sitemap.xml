@@ -3,7 +3,7 @@
   <url><loc>https://medlink.website/</loc><lastmod>2026-12-12</lastmod></url>
   <url>
     <loc>https://medlink.website/team</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <image:image><image:loc>https://medlink.website/assets/team/team-og.jpg</image:loc></image:image>
   </url>
   <url>
@@ -15,6 +15,11 @@
     <loc>https://medlink.website/team/hussein-ez-alden</loc>
     <lastmod>2026-12-12</lastmod>
     <image:image><image:loc>https://medlink.website/assets/team/hussein-ez-alden.webp</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://medlink.website/team/iyas-khatib</loc>
+    <lastmod>2026-12-16</lastmod>
+    <image:image><image:loc>https://medlink.website/assets/team/iyas-khatib.webp</image:loc></image:image>
   </url>
   <url><loc>https://medlink.website/privacy/</loc><lastmod>2026-12-12</lastmod></url>
 </urlset>
