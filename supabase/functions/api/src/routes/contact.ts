@@ -4,13 +4,14 @@ import { anonymous, route } from "../app.ts";
 import { trySend } from "../email.ts";
 import { body, type Ctx, deps, type Env, json, str } from "../http.ts";
 
-export const ContactServices = ["booking", "records", "profile", "pharmacy", "other"] as const;
+export const ContactServices = ["booking", "records", "profile", "erx", "pharmacy", "other"] as const;
 type Service = (typeof ContactServices)[number];
 
 const ServiceNames: Record<Service, string> = {
   booking: "نظام حجز المواعيد / Appointment booking",
   records: "Patient Medical CV System",
   profile: "Digital Profile",
+  erx: "الوصفة الإلكترونية والصيدليات / e-Prescriptions",
   pharmacy: "الصيدليات المناوبة / On-duty pharmacies",
   other: "أخرى / Other",
 };

@@ -12,7 +12,7 @@ const WHATSAPP: string = ((import.meta.env.VITE_WHATSAPP as string | undefined) 
 const EMAIL = 'info@medlink.website';
 
 export type HomeLang = 'ar' | 'en';
-type ServiceId = 'booking' | 'records' | 'profile' | 'pharmacy';
+type ServiceId = 'booking' | 'records' | 'profile' | 'erx' | 'pharmacy';
 
 const H = {
   ar: {
@@ -37,9 +37,10 @@ const H = {
       booking: { alt: 'مريض يحجز موعدًا من هاتفه', name: 'نظام حجز المواعيد', body: 'يحجز المريض موعده من هاتفه عبر رابط المستشفى، ويستلم تذكرة QR. الاستقبال يسجّل الحضور بمسح التذكرة، والطبيب يرى قائمة مرضاه مباشرة.', points: ['حجز إلكتروني بلا تطبيق', 'تذكرة QR وتسجيل حضور فوري', 'لوحات للإدارة والاستقبال والطبيب', 'برنامج Windows للاستقبال'] },
       records: { alt: 'طبيب يراجع صورة أشعة في عيادته', name: 'Patient Medical CV System', body: 'ملف طبي كامل لكل مريض: الزيارات والتشخيص والوصفات والتاريخ المرضي والحساسية والتحاليل وصور الأشعة. يرجع إليه الطبيب بعد سنوات.', points: ['بيانات كل عيادة على سيرفرها الخاص', 'تحاليل وصور أشعة محفوظة في Google Drive العيادة', 'عدة أطباء في العيادة الواحدة', 'بطاقة QR للمريض'] },
       profile: { alt: 'طبيب مبتسم يحمل ملفًا', name: 'Digital Profile للطبيب', body: 'صفحة شخصية احترافية للطبيب برابط خاص: صورته واختصاصه ونبذة عنه، وزر اتصال، وروابط التواصل والموقع على الخريطة.', points: ['رابط خاص \u2066medlink.website/dr/…\u2069', 'شارة التوثيق', 'كل روابط التواصل في مكان واحد', 'مناسبة للمشاركة وبطاقات الزيارة'] },
+      erx: { alt: 'صيدلانية تراجع وصفة على جهاز لوحي', name: 'الوصفة الإلكترونية والصيدليات', body: 'يرسل الطبيب الوصفة إلى الصيدلية التي يختارها بعد موافقة المريض، فتظهر عندها فورًا. يأتي المريض ويعطي اسمه ورمز الصرف المطبوع على وصفته، أو يمسح الصيدلي رمز QR، فيستلم أدويته، ويرى الطبيب أنها صُرفت.', points: ['رمز QR ورمز صرف على كل وصفة', 'لوحة خاصة لكل صيدلية', 'صرف كامل أو جزئي', 'لا تُرسل الوصفة إلا بموافقة المريض'] },
       pharmacy: { alt: 'صيدلانية تساعد مريضًا في صيدلية', name: 'الصيدليات المناوبة', body: 'دليل محدّث للصيدليات المناوبة، يجد فيه المريض أقرب صيدلية مفتوحة الآن.', points: [] as string[] },
     } as Record<ServiceId, { alt: string; name: string; body: string; points: string[] }>,
-    stats: [['4', 'خدمات في منصة واحدة'], ['2', 'لغتان: العربية والإنجليزية'], ['24/7', 'حجز إلكتروني في أي وقت'], ['QR', 'تذكرة وتسجيل حضور فوري']],
+    stats: [['5', 'خدمات في منصة واحدة'], ['2', 'لغتان: العربية والإنجليزية'], ['24/7', 'حجز إلكتروني في أي وقت'], ['QR', 'تذكرة وتسجيل حضور فوري']],
     servicesEyebrow: 'المنصة', servicesLead: 'أدوات صُممت لتعمل معًا، من أول حجز إلى آخر زيارة.',
     stepsEyebrow: 'كيف يعمل الحجز', stepsTitle: 'من الهاتف إلى غرفة الطبيب في أربع خطوات',
     steps: [['يحجز المريض', 'يفتح رابط المستشفى ويختار الطبيب والموعد، دون تطبيق.'], ['يستلم تذكرة QR', 'تصل التذكرة إلى هاتفه مع تفاصيل الموعد.'], ['يُسجَّل الحضور', 'يمسح الاستقبال التذكرة فيُسجَّل وصوله فورًا.'], ['يراه الطبيب', 'تظهر قائمة المرضى للطبيب مباشرة وبالترتيب.']],
@@ -93,9 +94,10 @@ const H = {
       booking: { alt: 'A patient booking an appointment on a phone', name: 'Appointment booking', body: 'Patients book from their phone through the hospital’s link and get a QR ticket. Reception checks them in by scanning it, and doctors see their patient list live.', points: ['Online booking, no app to install', 'QR ticket and instant check-in', 'Dashboards for admins, reception and doctors', 'Windows app for reception'] },
       records: { alt: 'A doctor reviewing an X-ray in his office', name: 'Patient Medical CV System', body: 'A complete record for every patient: visits, diagnoses, prescriptions, history, allergies, lab results and X-ray images, ready for the doctor years later.', points: ['Each clinic’s data on its own server', 'Lab results and images in the clinic’s Google Drive', 'Several doctors per clinic', 'A QR card for the patient'] },
       profile: { alt: 'A smiling doctor holding a clipboard', name: 'Doctor Digital Profile', body: 'A professional page for each doctor at their own link: photo, specialty, a short bio, a call button, social links and a map location.', points: ['Personal link medlink.website/dr/…', 'Verified badge', 'All contact links in one place', 'Easy to share and print on business cards'] },
+      erx: { alt: 'A pharmacist checking a prescription on a tablet', name: 'e-Prescriptions & pharmacies', body: 'With the patient’s consent, the doctor sends the prescription to a pharmacy of their choice, where it appears at once. The patient gives their name and the pickup code printed on the prescription, or the pharmacist scans its QR code; the medicines are handed over and the doctor sees it was dispensed.', points: ['A QR code and pickup code on every prescription', 'A dedicated panel for each pharmacy', 'Dispensed in full or in part', 'Sent only with the patient’s consent'] },
       pharmacy: { alt: 'A pharmacist helping a customer', name: 'On-duty pharmacies', body: 'An up-to-date guide to on-duty pharmacies, so patients find the nearest one open now.', points: [] as string[] },
     } as Record<ServiceId, { alt: string; name: string; body: string; points: string[] }>,
-    stats: [['4', 'services in one platform'], ['2', 'languages: Arabic and English'], ['24/7', 'online booking, any time'], ['QR', 'tickets and instant check-in']],
+    stats: [['5', 'services in one platform'], ['2', 'languages: Arabic and English'], ['24/7', 'online booking, any time'], ['QR', 'tickets and instant check-in']],
     servicesEyebrow: 'The platform', servicesLead: 'Tools designed to work together, from the first booking to the last visit.',
     stepsEyebrow: 'How booking works', stepsTitle: 'From the phone to the doctor’s room in four steps',
     steps: [['The patient books', 'Opens the hospital’s link and picks a doctor and a time, no app needed.'], ['Gets a QR ticket', 'The ticket arrives on their phone with the appointment details.'], ['Checks in', 'Reception scans the ticket and the arrival is recorded at once.'], ['The doctor sees them', 'The patient list appears on the doctor’s screen, live and in order.']],
@@ -129,7 +131,7 @@ const H = {
   },
 };
 
-const ORDER: ServiceId[] = ['booking', 'records', 'profile', 'pharmacy'];
+const ORDER: ServiceId[] = ['booking', 'records', 'profile', 'erx', 'pharmacy'];
 
 export function Arrow() {
   return <svg className="hm-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
@@ -255,7 +257,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                       <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1400} height={933} loading="lazy" />
                     </div>
                     <div className="hm-row-text">
-                      <p className="hm-row-num"><span dir="ltr">{['I', 'II', 'III', 'IV'][i]}</span>{soon && <span className="hm-badge">{t.soon}</span>}</p>
+                      <p className="hm-row-num"><span dir="ltr">{['I', 'II', 'III', 'IV', 'V'][i]}</span>{soon && <span className="hm-badge">{t.soon}</span>}</p>
                       <h3 dir={id === 'records' ? 'ltr' : undefined}>{s.name}</h3>
                       <p>{s.body}</p>
                       {s.points.length > 0 && <ul>{s.points.map((x) => <li key={x}>{x}</li>)}</ul>}
