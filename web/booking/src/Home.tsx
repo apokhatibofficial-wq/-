@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { loadLang, saveLang } from '@medlink/shared/text';
+import { PEOPLE } from './people';
 import './home.css';
 
 /**
@@ -29,6 +30,7 @@ const H = {
     heroBody: 'مواعيد بلا انتظار، وملف طبي كامل لكل مريض، وحضور رقمي احترافي للطبيب. كل ذلك في منصة واحدة.',
     heroCta: 'اطلب عرضًا تجريبيًا', heroSecondary: 'تعرّف على الخدمات',
     nav: { services: 'الخدمات', why: 'لماذا نحن', team: 'الفريق', contact: 'تواصل معنا' },
+    menu: { services: 'كل الخدمات', why: 'اقرأ المزيد', team: 'تعرّف على الفريق كاملًا', teamLead: 'العقول التي تبني MEDLINK، من القيادة إلى العمل الميداني.', open: 'القائمة', close: 'إغلاق القائمة' },
     heroAlt: 'طبيبة تراجع ملفات المرضى على جهاز لوحي',
     teamAlt: 'طبيبان يراجعان سجلات طبية على جهاز لوحي',
     servicesTitle: 'خدماتنا',
@@ -86,6 +88,7 @@ const H = {
     heroBody: 'Appointments without the wait, a complete medical record for every patient, and a professional online presence for every doctor, all in one platform.',
     heroCta: 'Request a demo', heroSecondary: 'Explore our services',
     nav: { services: 'Services', why: 'Why us', team: 'Team', contact: 'Contact' },
+    menu: { services: 'All services', why: 'Read more', team: 'Meet the whole team', teamLead: 'The minds building MEDLINK, from leadership to the field.', open: 'Menu', close: 'Close menu' },
     heroAlt: 'A doctor reviewing patient records on a tablet',
     teamAlt: 'Two doctors reviewing medical records on a tablet',
     servicesTitle: 'Our services',
@@ -252,7 +255,7 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
                 const s = t.services[id];
                 const soon = id === 'pharmacy';
                 return (
-                  <article key={id} className={'hm-row rv' + (i % 2 ? ' hm-row-alt' : '') + (soon ? ' hm-soon' : '')}>
+                  <article key={id} id={`svc-${id}`} className={'hm-row rv' + (i % 2 ? ' hm-row-alt' : '') + (soon ? ' hm-soon' : '')}>
                     <div className="hm-row-media">
                       <img src={`/assets/home/${id}.webp`} alt={s.alt} width={1400} height={933} loading="lazy" />
                     </div>
@@ -387,10 +390,112 @@ export function Home({ lang, onLang }: { lang: HomeLang; onLang: (l: HomeLang) =
 
 export type SitePage = 'home' | 'team' | 'rx';
 
-/** The site's header, shared by the home page and /team. On /team the section links go back to the home page. */
-export function SiteHeader({ lang, onLang, page = 'home' }: { lang: HomeLang; onLang: (l: HomeLang) => void; page?: SitePage }) {
+type MenuId = 'services' | 'why' | 'team' | 'contact';
+const MENUS: MenuId[] = ['services', 'why', 'team', 'contact'];
+
+/** What one of the header's menus holds: on a wide screen it opens under the header when the pointer or focus reaches its link. */
+function MenuPanel({ id, lang, base, onPick }: { id: MenuId; lang: HomeLang; base: string; onPick: () => void }) {
+  const t = H[lang];
+  if (id === 'services') return (
+    <div className="hm-wrap hm-mega-in">
+      <div className="hm-mega-intro">
+        <p className="hm-eyebrow">{t.servicesEyebrow}</p>
+        <p className="hm-mega-title">{t.servicesTitle}</p>
+        <p>{t.servicesLead}</p>
+        <a className="hm-mega-more" href={base + '#services'} onClick={onPick}>{t.menu.services}<Arrow /></a>
+      </div>
+      <ul className="hm-mega-grid hm-mega-svc">
+        {ORDER.map((sid, i) => (
+          <li key={sid}>
+            <a href={`${base}#svc-${sid}`} onClick={onPick}>
+              <img src={`/assets/home/${sid}.webp`} alt="" width={1400} height={933} loading="lazy" />
+              <span className="hm-mega-num" dir="ltr">{['I', 'II', 'III', 'IV', 'V'][i]}</span>
+              <span className="hm-mega-name"><bdi>{t.services[sid].name}</bdi>{sid === 'pharmacy' && <span className="hm-badge">{t.soon}</span>}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  if (id === 'why') return (
+    <div className="hm-wrap hm-mega-in">
+      <div className="hm-mega-intro">
+        <p className="hm-eyebrow">{t.whyEyebrow}</p>
+        <p className="hm-mega-title">{t.whyTitle}</p>
+        <a className="hm-mega-more" href={base + '#why'} onClick={onPick}>{t.menu.why}<Arrow /></a>
+      </div>
+      <ul className="hm-mega-grid hm-mega-why">
+        {t.why.map(([h, b], i) => (
+          <li key={h}>
+            <a href={base + '#why'} onClick={onPick}>
+              <span className="hm-why-icon"><WhyIcon i={i} /></span>
+              <span className="hm-mega-name">{h}</span>
+              <span className="hm-mega-text">{b}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  if (id === 'team') return (
+    <div className="hm-wrap hm-mega-in">
+      <div className="hm-mega-intro">
+        <p className="hm-eyebrow">{t.nav.team}</p>
+        <p className="hm-mega-title">MEDLINK</p>
+        <p>{t.menu.teamLead}</p>
+        <a className="hm-mega-more" href="/team" onClick={onPick}>{t.menu.team}<Arrow /></a>
+      </div>
+      <ul className="hm-mega-grid hm-mega-team">
+        {PEOPLE.map((p) => (
+          <li key={p.slug}>
+            <a href={`/team/${p.slug}`} onClick={onPick}>
+              <img src={p.photo} alt="" width={1000} height={1000} loading="lazy" />
+              <span className="hm-mega-name">{p[lang].name}</span>
+              <span className="hm-mega-text">{p[lang].role}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  return (
+    <div className="hm-wrap hm-mega-in">
+      <div className="hm-mega-intro">
+        <p className="hm-eyebrow">{t.contactEyebrow}</p>
+        <p className="hm-mega-title">{t.contactTitle}</p>
+        <p>{t.contactBody}</p>
+      </div>
+      <ul className="hm-mega-grid hm-mega-contact">
+        <li><a href={`mailto:${EMAIL}`} onClick={onPick}><span className="hm-mega-text">{t.email}</span><span className="hm-mega-name" dir="ltr">{EMAIL}</span></a></li>
+        {WHATSAPP && <li><a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer" onClick={onPick}><span className="hm-mega-text">{t.whatsapp}</span><span className="hm-mega-name" dir="ltr">+{WHATSAPP}</span></a></li>}
+        <li className="hm-mega-demo"><a href={base + '#contact'} onClick={onPick}><span className="hm-mega-text">{t.contactEyebrow}</span><span className="hm-mega-name">{t.heroCta}<Arrow /></span></a></li>
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * The site's header, shared by the home page, /team and the prescription check. On a wide screen each section link
+ * opens its menu under the header; on a narrow one a menu button lists the same links. The language switch is in the footer.
+ * On pages other than the home page the section links go back to the home page.
+ */
+export function SiteHeader({ lang, page = 'home' }: { lang: HomeLang; onLang?: (l: HomeLang) => void; page?: SitePage }) {
   const t = H[lang];
   const base = page === 'home' ? '' : '/';
+  const [open, setOpen] = useState<MenuId | null>(null);
+  const [drawer, setDrawer] = useState(false);
+  const timer = useRef<number>();
+  const close = () => { window.clearTimeout(timer.current); setOpen(null); setDrawer(false); };
+  const enter = (id: MenuId) => { window.clearTimeout(timer.current); setOpen(id); };
+  const leave = () => { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setOpen(null), 140); };
+  useEffect(() => {
+    if (!open && !drawer) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [open, drawer]);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const href: Record<MenuId, string> = { services: base + '#services', why: base + '#why', team: '/team', contact: base + '#contact' };
   return (
     <>
   <div className="hm-util">
@@ -399,21 +504,50 @@ export function SiteHeader({ lang, onLang, page = 'home' }: { lang: HomeLang; on
       <a href={base + '#contact'}>{t.nav.contact}</a>
     </div>
   </div>
-  <header className="hm-head">
+  <header className={'hm-head' + (open ? ' hm-head-open' : '')}>
     <div className="hm-wrap hm-head-in">
       <a href="/" aria-label="MEDLINK" className="hm-brand"><img src="/assets/medlink-logo.svg" alt="MEDLINK" className="hm-logo" /></a>
       <nav className="hm-nav" aria-label={t.servicesTitle}>
-        <a href={base + '#services'}>{t.nav.services}</a>
-        <a href={base + '#why'}>{t.nav.why}</a>
-        <a href="/team" aria-current={page === 'team' ? 'page' : undefined}>{t.nav.team}</a>
-        <a href={base + '#contact'}>{t.nav.contact}</a>
+        {MENUS.map((id) => (
+          <div key={id} className={'hm-nav-item' + (open === id ? ' on' : '')} onMouseEnter={() => enter(id)} onMouseLeave={leave}
+            onFocus={() => enter(id)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) leave(); }}>
+            <a href={href[id]} aria-current={id === 'team' && page === 'team' ? 'page' : undefined} onClick={close}>
+              {t.nav[id]}<svg className="hm-caret" viewBox="0 0 10 6" width="9" height="6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" /></svg>
+            </a>
+            <div className="hm-mega" hidden={open !== id}>
+              <MenuPanel id={id} lang={lang} base={base} onPick={close} />
+            </div>
+          </div>
+        ))}
       </nav>
-      <div className="langs" role="group" aria-label="Language">
-        <button type="button" lang="ar" aria-pressed={lang === 'ar'} onClick={() => onLang('ar')}>عربي</button>
-        <button type="button" lang="en" aria-pressed={lang === 'en'} onClick={() => onLang('en')}>EN</button>
-      </div>
       <a className="hm-head-cta" href={base + '#contact'}>{t.heroCta}</a>
+      <button type="button" className="hm-burger" aria-expanded={drawer} aria-controls="hm-drawer" aria-label={drawer ? t.menu.close : t.menu.open} onClick={() => setDrawer(!drawer)}>
+        <span aria-hidden="true" /><span aria-hidden="true" /><span aria-hidden="true" />
+      </button>
     </div>
+    {drawer && (
+      <nav id="hm-drawer" className="hm-drawer" aria-label={t.servicesTitle}>
+        <div className="hm-wrap">
+          <div className="hm-drawer-group">
+            <a className="hm-drawer-head" href={href.services} onClick={close}>{t.nav.services}</a>
+            {ORDER.map((sid) => <a key={sid} href={`${base}#svc-${sid}`} onClick={close}><bdi>{t.services[sid].name}</bdi></a>)}
+          </div>
+          <div className="hm-drawer-group">
+            <a className="hm-drawer-head" href={href.why} onClick={close}>{t.nav.why}</a>
+          </div>
+          <div className="hm-drawer-group">
+            <a className="hm-drawer-head" href="/team" onClick={close}>{t.nav.team}</a>
+            {PEOPLE.map((p) => <a key={p.slug} href={`/team/${p.slug}`} onClick={close}>{p[lang].name}<small>{p[lang].role}</small></a>)}
+          </div>
+          <div className="hm-drawer-group">
+            <a className="hm-drawer-head" href={href.contact} onClick={close}>{t.nav.contact}</a>
+            <a href={`mailto:${EMAIL}`} dir="ltr" onClick={close}>{EMAIL}</a>
+            {WHATSAPP && <a href={`https://wa.me/${WHATSAPP}`} target="_blank" rel="noopener noreferrer" onClick={close}>{t.whatsapp}</a>}
+          </div>
+          <a className="hm-btn hm-btn-gold hm-drawer-cta" href={href.contact} onClick={close}>{t.heroCta}<Arrow /></a>
+        </div>
+      </nav>
+    )}
   </header>
     </>
   );
