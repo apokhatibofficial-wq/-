@@ -458,3 +458,27 @@
   .cl-sheet-head, .cl-sheet-body, .cl-sheet-foot { padding-inline: 16px; }
   .cl-kbd { display: none; }
 }
+
+/* ---------------------------------------------------------------- sending to a pharmacy */
+.cl-send { display: flex; flex-direction: column; gap: 12px; }
+.cl-send-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.cl-send-opt { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border: 1px solid var(--cl-line); border-radius: 8px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.cl-send-opt:hover { border-color: var(--cl-blue-soft); }
+.cl-send-opt[data-on] { border-color: var(--cl-royal); background: var(--cl-wash); box-shadow: 0 0 0 1px var(--cl-royal) inset; }
+.cl-send-opt input { margin-top: 3px; accent-color: var(--cl-royal); }
+.cl-send-opt span, .cl-consent span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cl-send-opt b { font-size: 14px; color: var(--cl-ink); font-weight: 600; }
+.cl-send-opt small, .cl-consent small { color: var(--cl-muted); font-size: 12.5px; line-height: 1.6; }
+.cl-consent { display: flex; gap: 12px; align-items: flex-start; padding: 13px 15px; border-radius: 8px; border: 1px solid var(--cl-amber-line); background: var(--cl-amber-bg); cursor: pointer; }
+.cl-consent[data-on] { border-color: var(--cl-green-line); background: var(--cl-green-bg); }
+.cl-consent input { width: 19px; height: 19px; margin-top: 2px; flex: none; accent-color: var(--cl-green); }
+.cl-consent b { font-size: 14px; color: var(--cl-ink); font-weight: 600; }
+.cl-sent { display: flex; gap: 10px; align-items: flex-start; margin: 0 14px 12px; padding: 9px 12px; border-radius: 6px; font-size: 13.5px; background: var(--cl-line-2); color: var(--cl-muted); }
+.cl-sent svg { flex: none; margin-top: 3px; }
+.cl-sent div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cl-sent b { color: var(--cl-ink); }
+.cl-sent small { font-size: 12.5px; }
+.cl-sent[data-tone='blue'] { background: var(--cl-wash); color: var(--cl-royal); }
+.cl-sent[data-tone='green'] { background: var(--cl-green-bg); color: var(--cl-green); }
+.cl-sent[data-tone='amber'] { background: var(--cl-amber-bg); color: var(--cl-amber); }
+@media print { .cl-sent { display: none; } }

@@ -50,7 +50,7 @@ export const A = {
     tooSoon: (d: string) => 'يُسمح بتغيير الرابط مرة كل 30 يومًا. التغيير التالي ممكن بعد ' + d + '.',
     emailTaken: 'هذا البريد مستخدم لحساب آخر.', noAdmin: 'لا يوجد مسؤول نشط لهذا المستشفى.',
     noData: '—', roleNames: { owner: 'مالك', support: 'دعم', viewer: 'مشاهد' } as Record<string, string>,
-    extraTags: { logout: 'خروج', login_locked: 'قفل', link_completed: 'تفعيل حساب', bootstrap_admin: 'إنشاء المالك', user_invite: 'دعوة مستخدم', user_role: 'تغيير دور', user_disable: 'تعطيل مستخدم', user_enable: 'تفعيل مستخدم', user_link: 'إرسال رابط', hospital_settings: 'إعدادات', department_create: 'قسم جديد', department_edit: 'تعديل قسم', schedule_edit: 'جدول مواعيد', closure_add: 'إغلاق', closure_remove: 'إلغاء إغلاق', company_user_reset_cli: 'استعادة من الخادم', platform_settings: 'إعدادات النظام', booking_rules: 'قواعد الحجز', device_register: 'تسجيل جهاز', device_revoke: 'إلغاء جهاز', doctor_departments: 'أقسام الطبيب', attendance_correct: 'تصحيح حضور', doctor_create: 'صفحة طبيب جديدة', doctor_edit: 'تعديل صفحة طبيب', doctor_photo: 'صورة طبيب', doctor_delete: 'حذف صفحة طبيب', clinic_create: 'عيادة جديدة', clinic_edit: 'تعديل عيادة', clinic_delete: 'حذف عيادة', clinic_connect: 'ربط حساب عيادة', clinic_project_create: 'إنشاء خادم عيادة', clinic_schema: 'تحديث قاعدة عيادة' } as Record<string, string>,
+    extraTags: { logout: 'خروج', login_locked: 'قفل', link_completed: 'تفعيل حساب', bootstrap_admin: 'إنشاء المالك', user_invite: 'دعوة مستخدم', user_role: 'تغيير دور', user_disable: 'تعطيل مستخدم', user_enable: 'تفعيل مستخدم', user_link: 'إرسال رابط', hospital_settings: 'إعدادات', department_create: 'قسم جديد', department_edit: 'تعديل قسم', schedule_edit: 'جدول مواعيد', closure_add: 'إغلاق', closure_remove: 'إلغاء إغلاق', company_user_reset_cli: 'استعادة من الخادم', platform_settings: 'إعدادات النظام', booking_rules: 'قواعد الحجز', device_register: 'تسجيل جهاز', device_revoke: 'إلغاء جهاز', doctor_departments: 'أقسام الطبيب', attendance_correct: 'تصحيح حضور', doctor_create: 'صفحة طبيب جديدة', doctor_edit: 'تعديل صفحة طبيب', doctor_photo: 'صورة طبيب', doctor_delete: 'حذف صفحة طبيب', clinic_create: 'عيادة جديدة', clinic_edit: 'تعديل عيادة', clinic_delete: 'حذف عيادة', clinic_connect: 'ربط حساب عيادة', clinic_project_create: 'إنشاء خادم عيادة', clinic_schema: 'تحديث قاعدة عيادة', pharmacy_create: 'صيدلية جديدة', pharmacy_edit: 'تعديل صيدلية', pharmacy_suspend: 'إيقاف صيدلية', pharmacy_user_invite: 'دعوة صيدلي', rx_send: 'إرسال وصفة لصيدلية', rx_dispense: 'صرف وصفة', rx_code_wrong: 'رمز صرف خاطئ' } as Record<string, string>,
     reportsPending: 'تظهر أرقام الحجوزات والحضور بعد تفعيل نظام الحجز (المرحلة 6).',
   },
   en: {
@@ -84,7 +84,7 @@ export const A = {
     tooSoon: (d: string) => 'The link can change once every 30 days. The next change is possible after ' + d + '.',
     emailTaken: 'This email is already used by another account.', noAdmin: 'This hospital has no active admin.',
     noData: '—', roleNames: { owner: 'Owner', support: 'Support', viewer: 'Viewer' } as Record<string, string>,
-    extraTags: { logout: 'Sign-out', login_locked: 'Locked', link_completed: 'Account set up', bootstrap_admin: 'Owner created', user_invite: 'User invited', user_role: 'Role change', user_disable: 'User disabled', user_enable: 'User enabled', user_link: 'Link sent', hospital_settings: 'Settings', department_create: 'New department', department_edit: 'Department edit', schedule_edit: 'Schedule', closure_add: 'Closure', closure_remove: 'Closure removed', company_user_reset_cli: 'Server recovery', platform_settings: 'System settings', booking_rules: 'Booking rules', device_register: 'Device registered', device_revoke: 'Device revoked', doctor_departments: 'Doctor departments', attendance_correct: 'Attendance correction', doctor_create: 'New doctor page', doctor_edit: 'Doctor page edit', doctor_photo: 'Doctor photo', doctor_delete: 'Doctor page deleted', clinic_create: 'New clinic', clinic_edit: 'Clinic edit', clinic_delete: 'Clinic deleted', clinic_connect: 'Clinic account connected', clinic_project_create: 'Clinic server created', clinic_schema: 'Clinic database update' } as Record<string, string>,
+    extraTags: { logout: 'Sign-out', login_locked: 'Locked', link_completed: 'Account set up', bootstrap_admin: 'Owner created', user_invite: 'User invited', user_role: 'Role change', user_disable: 'User disabled', user_enable: 'User enabled', user_link: 'Link sent', hospital_settings: 'Settings', department_create: 'New department', department_edit: 'Department edit', schedule_edit: 'Schedule', closure_add: 'Closure', closure_remove: 'Closure removed', company_user_reset_cli: 'Server recovery', platform_settings: 'System settings', booking_rules: 'Booking rules', device_register: 'Device registered', device_revoke: 'Device revoked', doctor_departments: 'Doctor departments', attendance_correct: 'Attendance correction', doctor_create: 'New doctor page', doctor_edit: 'Doctor page edit', doctor_photo: 'Doctor photo', doctor_delete: 'Doctor page deleted', clinic_create: 'New clinic', clinic_edit: 'Clinic edit', clinic_delete: 'Clinic deleted', clinic_connect: 'Clinic account connected', clinic_project_create: 'Clinic server created', clinic_schema: 'Clinic database update', pharmacy_create: 'New pharmacy', pharmacy_edit: 'Pharmacy edit', pharmacy_suspend: 'Pharmacy suspended', pharmacy_user_invite: 'Pharmacist invited', rx_send: 'Prescription sent to pharmacy', rx_dispense: 'Prescription dispensed', rx_code_wrong: 'Wrong pickup code' } as Record<string, string>,
     reportsPending: 'Booking and attendance numbers appear once booking is live (phase 6).',
   },
   tr: {
@@ -118,7 +118,7 @@ export const A = {
     tooSoon: (d: string) => 'Bağlantı 30 günde bir değiştirilebilir. Sonraki değişiklik ' + d + ' tarihinden sonra mümkün.',
     emailTaken: 'Bu e-posta başka bir hesapta kullanılıyor.', noAdmin: 'Bu hastanenin aktif yöneticisi yok.',
     noData: '—', roleNames: { owner: 'Sahip', support: 'Destek', viewer: 'İzleyici' } as Record<string, string>,
-    extraTags: { logout: 'Çıkış', login_locked: 'Kilit', link_completed: 'Hesap kuruldu', bootstrap_admin: 'Sahip oluşturuldu', user_invite: 'Kullanıcı daveti', user_role: 'Rol değişikliği', user_disable: 'Kullanıcı kapatıldı', user_enable: 'Kullanıcı açıldı', user_link: 'Bağlantı gönderildi', hospital_settings: 'Ayarlar', department_create: 'Yeni bölüm', department_edit: 'Bölüm düzenleme', schedule_edit: 'Program', closure_add: 'Kapanış', closure_remove: 'Kapanış kaldırıldı', company_user_reset_cli: 'Sunucu kurtarma', platform_settings: 'Sistem ayarları', booking_rules: 'Randevu kuralları', device_register: 'Cihaz kaydı', device_revoke: 'Cihaz iptali', doctor_departments: 'Doktor bölümleri', attendance_correct: 'Giriş düzeltmesi', doctor_create: 'Yeni doktor sayfası', doctor_edit: 'Doktor sayfası düzenleme', doctor_photo: 'Doktor fotoğrafı', doctor_delete: 'Doktor sayfası silindi', clinic_create: 'Yeni klinik', clinic_edit: 'Klinik düzenleme', clinic_delete: 'Klinik silindi', clinic_connect: 'Klinik hesabı bağlandı', clinic_project_create: 'Klinik sunucusu oluşturuldu', clinic_schema: 'Klinik veritabanı güncellemesi' } as Record<string, string>,
+    extraTags: { logout: 'Çıkış', login_locked: 'Kilit', link_completed: 'Hesap kuruldu', bootstrap_admin: 'Sahip oluşturuldu', user_invite: 'Kullanıcı daveti', user_role: 'Rol değişikliği', user_disable: 'Kullanıcı kapatıldı', user_enable: 'Kullanıcı açıldı', user_link: 'Bağlantı gönderildi', hospital_settings: 'Ayarlar', department_create: 'Yeni bölüm', department_edit: 'Bölüm düzenleme', schedule_edit: 'Program', closure_add: 'Kapanış', closure_remove: 'Kapanış kaldırıldı', company_user_reset_cli: 'Sunucu kurtarma', platform_settings: 'Sistem ayarları', booking_rules: 'Randevu kuralları', device_register: 'Cihaz kaydı', device_revoke: 'Cihaz iptali', doctor_departments: 'Doktor bölümleri', attendance_correct: 'Giriş düzeltmesi', doctor_create: 'Yeni doktor sayfası', doctor_edit: 'Doktor sayfası düzenleme', doctor_photo: 'Doktor fotoğrafı', doctor_delete: 'Doktor sayfası silindi', clinic_create: 'Yeni klinik', clinic_edit: 'Klinik düzenleme', clinic_delete: 'Klinik silindi', clinic_connect: 'Klinik hesabı bağlandı', clinic_project_create: 'Klinik sunucusu oluşturuldu', clinic_schema: 'Klinik veritabanı güncellemesi', pharmacy_create: 'Yeni eczane', pharmacy_edit: 'Eczane düzenleme', pharmacy_suspend: 'Eczane askıya alındı', pharmacy_user_invite: 'Eczacı daveti', rx_send: 'Reçete eczaneye gönderildi', rx_dispense: 'Reçete verildi', rx_code_wrong: 'Yanlış teslim kodu' } as Record<string, string>,
     reportsPending: 'Randevu ve katılım sayıları randevu sistemi açıldığında görünür (aşama 6).',
   },
 };
@@ -159,7 +159,7 @@ export const AH = {
 export const SUPPORT_WHATSAPP = '4368181700732';
 export const whatsappUrl = (text: string) => 'https://wa.me/' + SUPPORT_WHATSAPP + '?text=' + encodeURIComponent(text);
 
-export type Audience = 'company' | 'hospital' | 'clinic';
+export type Audience = 'company' | 'hospital' | 'clinic' | 'pharmacy';
 
 /** Clinic panel sign-in copy (clinic.medlink.website): overrides AH for the clinic audience. */
 export const AC = {
@@ -177,6 +177,25 @@ export const AC = {
     brandLine: 'Kliniğinizin eksiksiz hasta kaydı — ziyaretler, tanılar ve reçeteler — kliniğinizin kendi sunucusunda.',
     signInSub: 'Klinik yöneticinizin veya MEDLINK’in gönderdiği klinik hesabını kullanın.',
     staffHint: 'Doktorlar ve resepsiyon: klinik yöneticinizden Ekip sayfasından sıfırlama bağlantısı isteyin.',
+  },
+};
+
+/** Pharmacy panel sign-in copy (pharmacy.medlink.website): overrides AH for the pharmacy audience. */
+export const APh = {
+  ar: {
+    brandLine: 'الوصفات التي يرسلها الأطباء إلى صيدليتك تصل هنا مباشرة. يعطيك المريض اسمه ورمز الصرف، فتسلّمه دواءه.',
+    signInSub: 'استخدم حساب الصيدلية الذي أرسلته لك MEDLINK.',
+    staffHint: 'نسيت كلمة المرور أو فقدت هاتفك؟ تواصل مع دعم MEDLINK ليرسل لك رابطًا جديدًا إلى بريدك.',
+  },
+  en: {
+    brandLine: 'Prescriptions doctors send to your pharmacy arrive here at once. The patient gives their name and pickup code, and you hand over their medicines.',
+    signInSub: 'Use the pharmacy account MEDLINK sent you.',
+    staffHint: 'Forgot your password or lost your phone? Contact MEDLINK support for a new link to your email.',
+  },
+  tr: {
+    brandLine: 'Doktorların eczanenize gönderdiği reçeteler anında burada. Hasta adını ve teslim kodunu söyler, ilaçlarını teslim edersiniz.',
+    signInSub: 'MEDLINK’in gönderdiği eczane hesabını kullanın.',
+    staffHint: 'Parolanızı mı unuttunuz veya telefonunuzu mu kaybettiniz? Yeni bağlantı için MEDLINK desteğine başvurun.',
   },
 };
 

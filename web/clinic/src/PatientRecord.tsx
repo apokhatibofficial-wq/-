@@ -10,6 +10,7 @@ import { ageText, bmi, dateLong, dateShort, fileNo, phoneText, relativeDay, time
 import { PatientForm } from './PatientForm';
 import { VisitComposer } from './VisitComposer';
 import { sig, type PaperData } from './Paper';
+import { SendSheet, SentLine } from './SendRx';
 
 type Tab = 'timeline' | 'prescriptions' | 'profile';
 
@@ -21,6 +22,7 @@ export function PatientRecordPage({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [composer, setComposer] = useState<{ mode: 'visit' | 'rx'; visit?: Visit } | null>(null);
   const [voiding, setVoiding] = useState<Prescription | null>(null);
+  const [sending, setSending] = useState<Prescription | null>(null);
   const [reason, setReason] = useState('');
 
   const load = useCallback(async () => {
@@ -106,7 +108,7 @@ export function PatientRecordPage({ id }: { id: string }) {
                   <div key={v.id} className="cl-tl-item">
                     <span className="cl-tl-dot" />
                     <VisitCard v={v} rx={rxByVisit.get(v.id)} canEdit={can.chart && (v.doctorId === me.me.id || me.me.roles.includes('clinic_manager'))}
-                      onEdit={() => setComposer({ mode: 'visit', visit: v })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} />
+                      onEdit={() => setComposer({ mode: 'visit', visit: v })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} onSend={rx => setSending(rx)} />
                   </div>
                 ))}
               </div>
@@ -116,7 +118,7 @@ export function PatientRecordPage({ id }: { id: string }) {
           {tab === 'prescriptions' && can.clinical && (
             (rec.prescriptions ?? []).length === 0 ? <div className="cl-card"><Empty icon="rx">{t.noRx}</Empty></div> : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {rec.prescriptions!.map(rx => <RxBox key={rx.id} rx={rx} onPrint={() => print(paper(rx))} onVoid={can.chart ? () => setVoiding(rx) : undefined} showDate />)}
+                {rec.prescriptions!.map(rx => <RxBox key={rx.id} rx={rx} onPrint={() => print(paper(rx))} onVoid={can.chart ? () => setVoiding(rx) : undefined} onSend={can.chart ? () => setSending(rx) : undefined} showDate />)}
               </div>
             )
           )}
@@ -170,7 +172,11 @@ export function PatientRecordPage({ id }: { id: string }) {
       {editing && <PatientForm patient={p} onClose={() => setEditing(false)} onSaved={np => { setEditing(false); merge({ patient: np }); toast(t.saved); }} />}
       {composer && (
         <VisitComposer patient={p} mode={composer.mode} visit={composer.visit} onClose={() => setComposer(null)}
-          onSaved={(_r, paperData) => { setComposer(null); toast(t.saved); void load(); if (paperData) print(paperData); }} />
+          onSaved={(r, paperData) => { setComposer(null); toast(r.sendError ? t.ph.sendFailed : r.prescription?.sent ? t.ph.sentToast : t.saved); void load(); if (paperData) print(paperData); }} />
+      )}
+      {sending && (
+        <SendSheet patientId={p.id} rx={sending} onClose={() => setSending(null)}
+          onSent={np => { setSending(null); toast(t.ph.sentToast); setRec(r => (r ? { ...r, prescriptions: (r.prescriptions ?? []).map(x => (x.id === np.id ? np : x)) } : r)); }} />
       )}
       {voiding && (
         <Confirm title={t.void} body={t.voidConfirm} confirm={t.void} cancel={t.cancel} danger onCancel={() => { setVoiding(null); setReason(''); }} onConfirm={doVoid}>
@@ -194,7 +200,7 @@ function VCell({ label, v, unit }: { label: string; v: string | number | null; u
   return <div><small>{label}</small><b>{v ?? '—'}{v != null && unit && <i>{unit}</i>}</b></div>;
 }
 
-function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid }: { v: Visit; rx?: Prescription; canEdit: boolean; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void }) {
+function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid, onSend }: { v: Visit; rx?: Prescription; canEdit: boolean; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void; onSend: (rx: Prescription) => void }) {
   const { t, l, can } = usePanel();
   const vt = v.vitals;
   const vit: { label: string; value: string; unit: string; high?: boolean }[] = [];
@@ -222,7 +228,7 @@ function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid }: { v: Visit; rx?:
           </div>
         )}
         {notes.filter(([, x]) => x).map(([k, x]) => <div key={k} className="cl-note"><small>{k}</small><p>{x}</p></div>)}
-        {rx && <RxBox rx={rx} onPrint={() => onPrint(rx)} onVoid={can.chart ? () => onVoid(rx) : undefined} />}
+        {rx && <RxBox rx={rx} onPrint={() => onPrint(rx)} onVoid={can.chart ? () => onVoid(rx) : undefined} onSend={can.chart ? () => onSend(rx) : undefined} />}
         {v.followUp && (
           <div className="cl-alert cl-alert-blue" style={{ padding: '8px 12px', fontSize: 13.5 }}>
             <Icon name="calendar" size={16} />{t.followUp}: <b>{dateLong(v.followUp + 'T12:00:00', l)}</b>
@@ -233,8 +239,9 @@ function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid }: { v: Visit; rx?:
   );
 }
 
-function RxBox({ rx, onPrint, onVoid, showDate }: { rx: Prescription; onPrint: () => void; onVoid?: () => void; showDate?: boolean }) {
+function RxBox({ rx, onPrint, onVoid, onSend, showDate }: { rx: Prescription; onPrint: () => void; onVoid?: () => void; onSend?: () => void; showDate?: boolean }) {
   const { t, l } = usePanel();
+  const given = rx.sent?.status === 'dispensed' || rx.sent?.status === 'partial';
   return (
     <div className={'cl-rx' + (showDate ? ' cl-card' : '')} data-voided={rx.voided}>
       <div className="cl-rx-head">
@@ -244,6 +251,7 @@ function RxBox({ rx, onPrint, onVoid, showDate }: { rx: Prescription; onPrint: (
         {!rx.voided && (
           <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 4 }}>
             {onVoid && <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={onVoid} style={{ color: 'var(--cl-muted)' }}><Icon name="ban" size={15} /><span className="cl-hide-sm">{t.void}</span></button>}
+            {onSend && !given && <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={onSend}><Icon name="pill" size={15} /><span className="cl-hide-sm">{rx.sent?.status === 'sent' ? t.ph.sendOther : t.ph.send}</span></button>}
             <button className="cl-btn cl-btn-ghost cl-btn-sm" onClick={onPrint}><Icon name="print" size={15} />{t.print}</button>
           </span>
         )}
@@ -254,6 +262,7 @@ function RxBox({ rx, onPrint, onVoid, showDate }: { rx: Prescription; onPrint: (
         ))}
       </ol>
       {rx.notes && <div style={{ padding: '0 14px 10px 48px', fontSize: 13, color: 'var(--cl-muted)' }}>{rx.notes}</div>}
+      {!rx.voided && <SentLine rx={rx} />}
     </div>
   );
 }

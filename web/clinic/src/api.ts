@@ -22,7 +22,15 @@ export type Prescription = {
   voided: boolean; voidReason: string | null; items: RxItem[];
   /** What the paper prints: the QR code's token (medlink.website/rx/<token>) and the 4-digit pickup code. */
   qrToken: string; pickupCode: string;
+  /** Its latest sending to a pharmacy (with the patient's consent), or null. */
+  sent: RxSent | null;
 };
+export type RxSent = {
+  pharmacyId: string; pharmacyName: string | null; status: 'sent' | 'dispensed' | 'partial' | 'cancelled' | 'expired';
+  sentAt: string; dispensedAt: string | null; dispensedBy: string | null; dispensedItems: number[] | null;
+};
+export type ClinicPharmacy = { id: string; name: string; city: string | null; address: string | null; phone: string | null; linked: boolean };
+export type RxSend = { pharmacyId: string; consent: true };
 export type PatientRecord = {
   patient: Patient; allergies: Allergy[]; conditions?: Condition[]; medications?: Medication[]; visits?: Visit[]; prescriptions?: Prescription[];
 };
@@ -53,7 +61,7 @@ export type PatientInput = {
 export type VisitInput = {
   complaint: string | null; history: string | null; examination: string | null; diagnosis: string | null; plan: string | null;
   vitals: Partial<Record<keyof Vitals, number | string | null>>; followUp: string | null;
-  prescription?: { items: RxItem[]; notes: string | null } | null;
+  prescription?: { items: RxItem[]; notes: string | null; send?: RxSend } | null;
 };
 
 export const C = {
@@ -69,9 +77,12 @@ export const C = {
     api<Partial<PatientRecord>>('PATCH', `/clinic/patients/${id}/${kind}/${item}`, b),
   removeHistory: (id: string, kind: 'allergies' | 'conditions' | 'medications', item: string) =>
     api<Partial<PatientRecord>>('DELETE', `/clinic/patients/${id}/${kind}/${item}`, {}),
-  createVisit: (id: string, b: VisitInput) => api<{ visit: Visit; prescription: Prescription | null }>('POST', `/clinic/patients/${id}/visits`, b),
+  createVisit: (id: string, b: VisitInput) => api<{ visit: Visit; prescription: Prescription | null; sendError?: string }>('POST', `/clinic/patients/${id}/visits`, b),
   updateVisit: (id: string, visit: string, b: VisitInput) => api<{ visit: Visit }>('PATCH', `/clinic/patients/${id}/visits/${visit}`, b),
-  createRx: (id: string, b: { visitId: string | null; items: RxItem[]; notes: string | null }) => api<{ prescription: Prescription }>('POST', `/clinic/patients/${id}/prescriptions`, b),
+  createRx: (id: string, b: { visitId: string | null; items: RxItem[]; notes: string | null; send?: RxSend }) => api<{ prescription: Prescription; sendError?: string }>('POST', `/clinic/patients/${id}/prescriptions`, b),
+  sendRx: (id: string, rx: string, b: RxSend) => api<{ prescription: Prescription }>('POST', `/clinic/patients/${id}/prescriptions/${rx}/send`, b),
+  pharmacies: () => api<{ pharmacies: ClinicPharmacy[] }>('GET', '/clinic/pharmacies'),
+  linkPharmacy: (id: string, on: boolean) => api<void>(on ? 'PUT' : 'DELETE', `/clinic/pharmacies/${id}`, {}),
   voidRx: (id: string, rx: string, reason: string) => api<{ prescription: Prescription }>('POST', `/clinic/patients/${id}/prescriptions/${rx}/void`, { reason }),
   drugs: (q: string) => api<{ drugs: DrugSuggestion[] }>('GET', `/clinic/drugs?q=${encodeURIComponent(q)}`),
   settings: () => api<{ print: PrintSettings }>('GET', '/clinic/settings'),

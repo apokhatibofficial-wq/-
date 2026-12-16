@@ -17,11 +17,22 @@ export const CsrfHeader = "X-CSRF-Token";
 export const ClinicCookieName = "__Host-medlink_clinic";
 export const DevClinicCookieName = "medlink_clinic";
 
-export const sessionCookieName = (secure: boolean, clinicSite = false) =>
-  clinicSite ? (secure ? ClinicCookieName : DevClinicCookieName) : (secure ? CookieName : DevCookieName);
+/** The pharmacy panel likewise (electronic prescriptions, 2026-12-15). */
+export const PharmacyCookieName = "__Host-medlink_pharmacy";
+export const DevPharmacyCookieName = "medlink_pharmacy";
 
-/** True when the request comes from the clinic panel (its Origin header). */
-export const isClinicSite = (d: AppDeps, origin: string | undefined) => d.config.clinicWebUrl !== "" && origin === d.config.clinicWebUrl;
+export type CookieSite = "main" | "clinic" | "pharmacy";
+
+export const sessionCookieName = (secure: boolean, site: CookieSite = "main") =>
+  site === "clinic" ? (secure ? ClinicCookieName : DevClinicCookieName)
+  : site === "pharmacy" ? (secure ? PharmacyCookieName : DevPharmacyCookieName)
+  : (secure ? CookieName : DevCookieName);
+
+/** Which site a request comes from (its Origin header): the clinic panel and the pharmacy panel keep their own cookie. */
+export const cookieSite = (d: AppDeps, origin: string | undefined): CookieSite =>
+  d.config.clinicWebUrl !== "" && origin === d.config.clinicWebUrl ? "clinic"
+  : d.config.pharmacyWebUrl !== "" && origin === d.config.pharmacyWebUrl ? "pharmacy"
+  : "main";
 export const csrfFor = (key: Uint8Array, sessionId: string) => hmac(key, "csrf:" + sessionId);
 
 type Handler = (c: Ctx) => Promise<Response> | Response;
@@ -69,6 +80,8 @@ function rateLimitKeys(d: AppDeps, method: string, path: string, ip: string): [s
   if (method === "POST" && path === "/public/contact") return [["c:" + ip, "cn:" + net24(ip), "c:all"], [2, 5, 10]];
   // The prescription check behind the QR code: a person scans one paper at a time.
   if (method === "GET" && path.startsWith("/public/rx/")) return [["rx:" + ip, "rxn:" + net24(ip)], [20, 60]];
+  // The pharmacy panel's scans and hand-overs (each prescription also allows only five wrong pickup codes).
+  if (method === "POST" && startsWithSegments(path, "/pharmacy")) return [["ph:" + ip], [60]];
   return [[], []];
 }
 
@@ -136,7 +149,7 @@ export function createApp(d: AppDeps, modules: RouteModule[]): Hono<Env> {
       const header = c.req.header("authorization") ?? "";
       if (header.startsWith("Bearer ")) token = header.slice(7).trim();
       else {
-        token = getCookie(c, sessionCookieName(d.config.cookieSecure, isClinicSite(d, c.req.header("origin"))));
+        token = getCookie(c, sessionCookieName(d.config.cookieSecure, cookieSite(d, c.req.header("origin"))));
         viaCookie = token !== undefined;
       }
       if (token && token.length <= 64) {

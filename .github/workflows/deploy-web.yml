@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           # project | site folder | custom domain
-          for site in "medlink-admin admin admin.$DOMAIN" "medlink-hospital hospital app.$DOMAIN" "medlink-clinic clinic clinic.$DOMAIN" "medlink-booking booking $DOMAIN"; do
+          for site in "medlink-admin admin admin.$DOMAIN" "medlink-hospital hospital app.$DOMAIN" "medlink-clinic clinic clinic.$DOMAIN" "medlink-pharmacy pharmacy pharmacy.$DOMAIN" "medlink-booking booking $DOMAIN"; do
             set -- $site
             # Created once (an existing project is fine); "production" is the production branch name.
             $WRANGLER pages project create "$1" --production-branch production >/dev/null 2>&1 || true

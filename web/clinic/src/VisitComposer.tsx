@@ -6,6 +6,7 @@ import { Icon, type IconName } from './icons';
 import { Field, Sheet, failure, useDebounced } from './ui';
 import { addDaysIso, bmi, todayLocal } from './format';
 import type { PaperData } from './Paper';
+import { SendPicker, sendBody, useLinkedPharmacies, type SendChoice } from './SendRx';
 
 type Row = { drug: string; dose: string; frequency: string; duration: string; instructions: string };
 const emptyRow = (): Row => ({ drug: '', dose: '', frequency: '', duration: '', instructions: '' });
@@ -21,9 +22,11 @@ const VitalFields: { k: VKey; label: 'pulse' | 'temp' | 'weight' | 'height' | 's
 
 export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
   patient: Patient; visit?: Visit; mode: 'visit' | 'rx'; onClose: () => void;
-  onSaved: (r: { visit?: Visit; prescription?: Prescription | null }, print: PaperData | null) => void;
+  onSaved: (r: { visit?: Visit; prescription?: Prescription | null; sendError?: string }, print: PaperData | null) => void;
 }) {
-  const { t, me } = usePanel();
+  const { t, me, can } = usePanel();
+  const pharmacies = useLinkedPharmacies();
+  const [send, setSend] = useState<SendChoice>({ pharmacyId: '', consent: false });
   const today = todayLocal();
   const [s, setS] = useState({
     complaint: visit?.complaint ?? '', history: visit?.history ?? '', examination: visit?.examination ?? '',
@@ -47,15 +50,17 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
     setBusy(true); setErr(null);
     const rx = items();
     try {
-      let result: { visit?: Visit; prescription?: Prescription | null };
+      if (send.pharmacyId && !send.consent && rx.length > 0) { setErr({ text: t.ph.errors.consent, field: 'consent' }); return; }
+      const sendTo = sendBody(send);
+      let result: { visit?: Visit; prescription?: Prescription | null; sendError?: string };
       if (mode === 'rx') {
         if (rx.length === 0) { setErr({ text: t.errors.required, field: 'items.0.drug' }); return; }
-        result = await C.createRx(patient.id, { visitId: null, items: rx, notes: n(rxNotes) });
+        result = await C.createRx(patient.id, { visitId: null, items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) });
       } else {
         const body: VisitInput = {
           complaint: n(s.complaint), history: n(s.history), examination: n(s.examination), diagnosis: n(s.diagnosis), plan: n(s.plan),
           followUp: n(s.followUp), vitals: Object.fromEntries(Object.entries(vit).map(([k, v]) => [k, v.trim() ? Number(v) : null])),
-          prescription: !visit && rx.length > 0 ? { items: rx, notes: n(rxNotes) } : null,
+          prescription: !visit && rx.length > 0 ? { items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) } : null,
         };
         result = visit ? await C.updateVisit(patient.id, visit.id, body) : await C.createVisit(patient.id, body);
       }
@@ -140,6 +145,12 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
           ))}
           <div><button type="button" className="cl-btn cl-btn-ghost cl-btn-sm" onClick={() => setRows([...rows, emptyRow()])}><Icon name="plus" size={16} />{t.addDrug}</button></div>
           {rows.length > 0 && <Field label={t.rxNotes} hint={t.f.optional}><textarea className="cl-textarea" rows={2} value={rxNotes} onChange={e => setRxNotes(e.target.value)} /></Field>}
+        </section>
+      )}
+      {(mode === 'rx' || !visit) && can.chart && hasRx && (
+        <section className="cl-section">
+          <h3 className="cl-section-title"><Icon name="pill" />{t.ph.section}</h3>
+          <SendPicker list={pharmacies} value={send} onChange={setSend} />
         </section>
       )}
     </Sheet>

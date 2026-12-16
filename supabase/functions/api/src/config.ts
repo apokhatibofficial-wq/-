@@ -14,6 +14,8 @@ export interface Config {
   hospitalWebUrl: string;
   /** The clinic panel (clinic.<domain>). Empty: clinic accounts cannot be invited yet. */
   clinicWebUrl: string;
+  /** The pharmacy panel (pharmacy.<domain>). Empty: pharmacy accounts cannot be invited yet. */
+  pharmacyWebUrl: string;
   corsOrigins: string[];
   cookieSecure: boolean;
   /**
@@ -114,6 +116,7 @@ export async function loadConfig(env: Env): Promise<Config> {
     adminWebUrl: req("ADMIN_WEB_URL").replace(/\/+$/, ""),
     hospitalWebUrl: req("HOSPITAL_WEB_URL").replace(/\/+$/, ""),
     clinicWebUrl: opt("CLINIC_WEB_URL", "").replace(/\/+$/, ""),
+    pharmacyWebUrl: opt("PHARMACY_WEB_URL", "").replace(/\/+$/, ""),
     corsOrigins: split(env.CORS_ORIGINS),
     cookieSecure: opt("COOKIE_SECURE", "true").toLowerCase() !== "false",
     proxySecret: opt("PROXY_SECRET", ""),

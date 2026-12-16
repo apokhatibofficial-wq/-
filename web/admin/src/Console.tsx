@@ -8,10 +8,11 @@ import { cleanSlugInput, SLUG_RE, slugify } from '@medlink/shared/slug';
 import { LangPill } from '@medlink/shared/LangPill';
 import { D, DoctorsTab } from './Doctors';
 import { ClinicsTab, clinicAddLabel, clinicTabLabel, clinicTabSub } from './Clinics';
+import { PharmaciesTab, pharmacyAddLabel, pharmacyTabLabel, pharmacyTabSub } from './Pharmacies';
 
 const BOOK_BASE = 'medlink.website/book/';
 type SlugState = '' | 'ok' | 'bad' | 'taken' | 'checking';
-type Tab = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type Tab = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 /** Used only until System settings have loaded; the real default comes from the server. */
 const DEFAULT_TZ = 'Asia/Damascus';
 
@@ -62,6 +63,8 @@ export function Console({ lang: L, onLang, me, onSignedOut }: Props) {
   const doneNewDoctor = useCallback(() => setNewDoctor(false), []);
   const [newClinic, setNewClinic] = useState(false);
   const doneNewClinic = useCallback(() => setNewClinic(false), []);
+  const [newPharmacy, setNewPharmacy] = useState(false);
+  const doneNewPharmacy = useCallback(() => setNewPharmacy(false), []);
   const [hs, setHs] = useState<Hospital[] | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [q, setQ] = useState('');
@@ -220,10 +223,10 @@ export function Console({ lang: L, onLang, me, onSignedOut }: Props) {
     || h.id.toLowerCase().includes(ql) || (h.slug ?? '').includes(ql)), [hs, ql]);
   const rows = base.filter(h => sf === 'all' || h.status === sf);
 
-  const navLabels = [...t.nav, c.team, c.system, D[L].tab, clinicTabLabel(L)];
-  const subs = [...t.subs, c.teamSub, c.systemSub, D[L].sub, clinicTabSub(L)];
-  // Clinics (7) and Doctors (6) come right after Hospitals.
-  const tabs: Tab[] = ([0, 7, 6, 1, 2, 3, 4, 5] as Tab[]).filter(i => (i !== 2 || canAudit) && (i !== 4 || can('ManageTeam')));
+  const navLabels = [...t.nav, c.team, c.system, D[L].tab, clinicTabLabel(L), pharmacyTabLabel(L)];
+  const subs = [...t.subs, c.teamSub, c.systemSub, D[L].sub, clinicTabSub(L), pharmacyTabSub(L)];
+  // Clinics (7), Pharmacies (8) and Doctors (6) come right after Hospitals.
+  const tabs: Tab[] = ([0, 7, 8, 6, 1, 2, 3, 4, 5] as Tab[]).filter(i => (i !== 2 || canAudit) && (i !== 4 || can('ManageTeam')));
   const roleLabel = me.roles.map(r => a.roleNames[r] ?? r).join(' · ');
 
   const nav = (cls: string) => (
@@ -278,6 +281,9 @@ export function Console({ lang: L, onLang, me, onSignedOut }: Props) {
             {tab === 7 && can('ClinicsManage') && (
               <button type="button" className="btn btn-primary" onClick={() => setNewClinic(true)}>+ {clinicAddLabel(L)}</button>
             )}
+            {tab === 8 && can('PharmaciesManage') && (
+              <button type="button" className="btn btn-primary" onClick={() => setNewPharmacy(true)}>+ {pharmacyAddLabel(L)}</button>
+            )}
           </div>
 
           {tab === 0 && (
@@ -329,6 +335,7 @@ export function Console({ lang: L, onLang, me, onSignedOut }: Props) {
           )}
 
           {tab === 7 && <ClinicsTab L={L} canEdit={can('ClinicsManage')} flash={flash} creating={newClinic} onCreateDone={doneNewClinic} />}
+          {tab === 8 && <PharmaciesTab L={L} canEdit={can('PharmaciesManage')} flash={flash} creating={newPharmacy} onCreateDone={doneNewPharmacy} />}
           {tab === 6 && <DoctorsTab L={L} canEdit={can('DoctorProfilesManage')} flash={flash} creating={newDoctor} onCreateDone={doneNewDoctor} />}
           {tab === 1 && <ReportsTab L={L} />}
           {tab === 2 && canAudit && <AuditTab L={L} hospitals={hs ?? []} />}

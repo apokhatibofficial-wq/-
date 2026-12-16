@@ -13,16 +13,19 @@ export const Roles = {
   clinicManager: "clinic_manager",
   clinicDoctor: "clinic_doctor",
   clinicReception: "clinic_reception",
+  pharmacist: "pharmacist",
 } as const;
 
 export const CompanyRoles: readonly string[] = [Roles.owner, Roles.support, Roles.viewer];
 export const HospitalRoles: readonly string[] = [Roles.hospAdmin, Roles.reception, Roles.scanner, Roles.doctor];
 /** Clinic panel accounts (clinic records, phase 2). */
 export const ClinicRoles: readonly string[] = [Roles.clinicManager, Roles.clinicDoctor, Roles.clinicReception];
+/** Pharmacy panel accounts (electronic prescriptions, 2026-12-15). */
+export const PharmacyRoles: readonly string[] = [Roles.pharmacist];
 
-/** TOTP is mandatory for company users, hospital admins and every clinic account (patients' records). */
+/** TOTP is mandatory for company users, hospital admins and every clinic and pharmacy account (patients' records). */
 export function requiresTotp(roles: readonly string[]): boolean {
-  return roles.some((r) => CompanyRoles.includes(r) || r === Roles.hospAdmin || ClinicRoles.includes(r));
+  return roles.some((r) => CompanyRoles.includes(r) || r === Roles.hospAdmin || ClinicRoles.includes(r) || PharmacyRoles.includes(r));
 }
 
 /**
@@ -64,12 +67,16 @@ export const Permissions = [
   "ClinicTeamManage",
   /** What the clinic prints on prescriptions. */
   "ClinicSettings",
+  /** Electronic prescriptions (2026-12-15): open pharmacies and their accounts. Owner only (company). */
+  "PharmaciesManage",
+  /** Pharmacy panel: the prescriptions sent to the pharmacy, and handing them over. Held only by pharmacy accounts. */
+  "PharmacyDispense",
 ] as const;
 
 export type Permission = typeof Permissions[number];
 
 const Map: Record<string, Permission[]> = {
-  owner: ["HospitalsCreateEdit", "HospitalsSuspend", "RecoverAdminAccess", "ViewReports", "ViewAuditFull", "ViewAuditHospitalOnly", "PlatformSettings", "ManageTeam", "DoctorProfilesManage", "ClinicsManage"],
+  owner: ["HospitalsCreateEdit", "HospitalsSuspend", "RecoverAdminAccess", "ViewReports", "ViewAuditFull", "ViewAuditHospitalOnly", "PlatformSettings", "ManageTeam", "DoctorProfilesManage", "ClinicsManage", "PharmaciesManage"],
   support: ["RecoverAdminAccess", "ViewReports", "ViewAuditHospitalOnly"],
   viewer: ["ViewReports"],
   hosp_admin: ["HospitalRead", "FormEditPublish", "HospitalSettings", "BookingsView", "CheckIn", "AttendanceCorrect", "HospitalUsersManage"],
@@ -79,11 +86,12 @@ const Map: Record<string, Permission[]> = {
   clinic_manager: ["ClinicPatientsRead", "ClinicPatientsWrite", "ClinicClinicalRead", "ClinicClinicalWrite", "ClinicTeamManage", "ClinicSettings"],
   clinic_doctor: ["ClinicPatientsRead", "ClinicPatientsWrite", "ClinicClinicalRead", "ClinicClinicalWrite"],
   clinic_reception: ["ClinicPatientsRead", "ClinicPatientsWrite"],
+  pharmacist: ["PharmacyDispense"],
 };
 
 /** Permissions that only company users can hold. */
 export function isCompanyPermission(p: Permission): boolean {
-  return Permissions.indexOf(p) <= Permissions.indexOf("ManageTeam") || p === "DoctorProfilesManage" || p === "ClinicsManage";
+  return Permissions.indexOf(p) <= Permissions.indexOf("ManageTeam") || p === "DoctorProfilesManage" || p === "ClinicsManage" || p === "PharmaciesManage";
 }
 
 /** Permissions that only clinic accounts can hold. */
@@ -92,8 +100,8 @@ export function isClinicPermission(p: Permission): boolean {
 }
 
 /** The account scope a permission belongs to. */
-export function permissionScope(p: Permission): "company" | "hospital" | "clinic" {
-  return isCompanyPermission(p) ? "company" : isClinicPermission(p) ? "clinic" : "hospital";
+export function permissionScope(p: Permission): Principal["scope"] {
+  return isCompanyPermission(p) ? "company" : isClinicPermission(p) ? "clinic" : p === "PharmacyDispense" ? "pharmacy" : "hospital";
 }
 
 export function has(roles: readonly string[], p: Permission): boolean {
@@ -112,9 +120,10 @@ export interface Principal {
   sessionId: string;
   userId: string;
   email: string;
-  scope: "company" | "hospital" | "clinic";
+  scope: "company" | "hospital" | "clinic" | "pharmacy";
   hospitalId: string | null;
   clinicId: string | null;
+  pharmacyId: string | null;
   roles: string[];
   client: "web" | "windows";
   viaCookie: boolean;

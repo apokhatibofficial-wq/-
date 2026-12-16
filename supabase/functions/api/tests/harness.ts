@@ -84,7 +84,8 @@ export async function testConfig(o: ApiOptions = {}): Promise<Config> {
     adminWebUrl: "https://admin.medlink.website",
     hospitalWebUrl: "https://app.medlink.website",
     clinicWebUrl: "https://clinic.medlink.website",
-    corsOrigins: ["https://admin.medlink.website", "https://app.medlink.website", "https://medlink.website", "https://clinic.medlink.website"],
+    pharmacyWebUrl: "https://pharmacy.medlink.website",
+    corsOrigins: ["https://admin.medlink.website", "https://app.medlink.website", "https://medlink.website", "https://clinic.medlink.website", "https://pharmacy.medlink.website"],
     cookieSecure: true,
     proxySecret: "",
     jobsSecret: secret(),
@@ -133,7 +134,7 @@ export interface Res {
 
 /** A browser-like client: carries the session cookie and the CSRF header by hand. */
 export class Client {
-  /** Set to the clinic panel's origin to act as that site (its own session cookie). */
+  /** Set to the clinic or pharmacy panel's origin to act as that site (its own session cookie). */
   origin: string | null = null;
   sessionToken: string | null = null;
   csrf: string | null = null;
@@ -145,7 +146,8 @@ export class Client {
   async send(method: string, path: string, body?: unknown, opts: { csrf?: boolean; headers?: Record<string, string> } = {}): Promise<Res> {
     const headers = new Headers(opts.headers ?? {});
     if (body !== undefined) headers.set("content-type", "application/json");
-    const cookie = this.origin === "https://clinic.medlink.website" ? "__Host-medlink_clinic" : "__Host-medlink_session";
+    const cookie = this.origin === "https://clinic.medlink.website" ? "__Host-medlink_clinic"
+      : this.origin === "https://pharmacy.medlink.website" ? "__Host-medlink_pharmacy" : "__Host-medlink_session";
     if (this.origin !== null && !headers.has("origin")) headers.set("origin", this.origin);
     if (this.sessionToken !== null) headers.set("cookie", cookie + "=" + this.sessionToken);
     if ((opts.csrf ?? true) && this.csrf !== null) headers.set("X-CSRF-Token", this.csrf);

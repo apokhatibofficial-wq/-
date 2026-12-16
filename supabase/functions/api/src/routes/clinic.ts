@@ -14,6 +14,8 @@ import { has, type Principal, Roles } from "../permissions.ts";
 import { ClinicUnavailable, onClinic } from "../clinics/connection.ts";
 import { date, flag, instant, Invalid, isUuid, line, list, num, object, oneOf, phone, text } from "../clinics/fields.ts";
 import { readRxToken, rxCodes } from "../clinics/rxcode.ts";
+import { clinicActivity, RxWaitDays } from "../pharmacy/service.ts";
+import { Ids } from "../security.ts";
 import { foldSearch, patientSearchText, searchTerms } from "../clinics/text.ts";
 import { type ClinicUserRow, inviteClinicUser, isEmail, listClinicUsers, sendUserLink } from "../users.ts";
 
@@ -261,10 +263,83 @@ const rxDto = (r: RxRow) => ({
   items: r.items,
 });
 
-/** A prescription as the panel sees it, with the QR token and pickup code its paper prints. */
-async function rxOut(c: Ctx, clinicId: string, r: RxRow) {
+/** A prescription as the panel sees it, with the QR token and pickup code its paper prints, and where it was sent. */
+async function rxOut(c: Ctx, clinicId: string, r: RxRow, sent: Map<string, SentDto> | null = null) {
   const codes = await rxCodes(deps(c).config, clinicId, r.id);
-  return { ...rxDto(r), qrToken: codes.token, pickupCode: codes.pickupCode };
+  const routes = sent ?? await sentFor(c, clinicId, [r.id]);
+  return { ...rxDto(r), qrToken: codes.token, pickupCode: codes.pickupCode, sent: routes.get(r.id) ?? null };
+}
+
+// ---------------------------------------------------------------- sending to a pharmacy (2026-12-15)
+interface SentDto {
+  pharmacyId: string;
+  pharmacyName: string | null;
+  status: "sent" | "dispensed" | "partial" | "cancelled" | "expired";
+  sentAt: string;
+  dispensedAt: string | null;
+  dispensedBy: string | null;
+  dispensedItems: number[] | null;
+}
+
+/** The latest sending of each prescription (MEDLINK's database: the clinic's own rows only). */
+async function sentFor(c: Ctx, clinicId: string, rxIds: string[]): Promise<Map<string, SentDto>> {
+  if (rxIds.length === 0) return new Map();
+  const d = deps(c);
+  const rows = await d.db.run(Scopes.clinic(clinicId), (tx) => tx<{
+    rx_id: string; pharmacy_id: string; name: string | null; status: SentDto["status"]; sent_at: Date; dispensed_at: Date | null;
+    dispensed_by_name: string | null; dispensed_items: number[] | null;
+  }[]>`
+    SELECT DISTINCT ON (r.rx_id) r.rx_id::text AS rx_id, r.pharmacy_id, ph.name, r.status, r.sent_at, r.dispensed_at, r.dispensed_by_name, r.dispensed_items
+    FROM rx_routes r LEFT JOIN pharmacies ph ON ph.id = r.pharmacy_id
+    WHERE r.clinic_id = ${clinicId} AND r.rx_id = ANY(${rxIds}::uuid[])
+    ORDER BY r.rx_id, r.sent_at DESC`);
+  const cutoff = d.now().getTime() - RxWaitDays * 86_400_000;
+  return new Map(rows.map((r) => [r.rx_id, {
+    pharmacyId: r.pharmacy_id, pharmacyName: r.name,
+    status: r.status === "sent" && r.sent_at.getTime() < cutoff ? "expired" : r.status,
+    sentAt: r.sent_at.toISOString(), dispensedAt: r.dispensed_at?.toISOString() ?? null,
+    dispensedBy: r.dispensed_by_name, dispensedItems: r.dispensed_items,
+  }]));
+}
+
+/** "send": { pharmacyId, consent: true } — the doctor confirms the patient agreed to this pharmacy receiving it. */
+function parseSend(b: Record<string, unknown>): { pharmacyId: string } | null {
+  const s = object(b, "send");
+  if (!s) return null;
+  const pharmacyId = line(s, "pharmacyId", 40, true)!;
+  if (!/^phm_[0-9A-Z]{26}$/.test(pharmacyId)) throw new Invalid("pharmacyId");
+  if (flag(s, "consent") !== true) throw new Invalid("consent", "REQUIRED");
+  return { pharmacyId };
+}
+
+/** The pharmacy must be one of the clinic's and still open. */
+async function checkPharmacy(c: Ctx, clinicId: string, pharmacyId: string): Promise<void> {
+  const [ok] = await deps(c).db.run(Scopes.clinic(clinicId), (tx) => tx`
+    SELECT 1 FROM clinic_pharmacies cp JOIN pharmacies ph ON ph.id = cp.pharmacy_id
+    WHERE cp.clinic_id = ${clinicId} AND cp.pharmacy_id = ${pharmacyId} AND ph.status = 'active'`);
+  if (!ok) throw new Invalid("pharmacyId", "PHARMACY_NOT_LINKED");
+}
+
+/** Sends one (valid) prescription: cancels a waiting earlier sending, refuses one already handed over. */
+async function sendRx(c: Ctx, clinicId: string, a: Actor, rxId: string, pharmacyId: string): Promise<string | null> {
+  const d = deps(c);
+  const r = await d.db.run(Scopes.clinic(clinicId), async (tx) => {
+    const [ok] = await tx`
+      SELECT 1 FROM clinic_pharmacies cp JOIN pharmacies ph ON ph.id = cp.pharmacy_id
+      WHERE cp.clinic_id = ${clinicId} AND cp.pharmacy_id = ${pharmacyId} AND ph.status = 'active'`;
+    if (!ok) return "PHARMACY_NOT_LINKED";
+    const [done] = await tx`SELECT 1 FROM rx_routes WHERE clinic_id = ${clinicId} AND rx_id = ${rxId}::uuid AND status IN ('dispensed', 'partial')`;
+    if (done) return "ALREADY_DISPENSED";
+    await tx`UPDATE rx_routes SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'resent'
+             WHERE clinic_id = ${clinicId} AND rx_id = ${rxId}::uuid AND status = 'sent'`;
+    const id = Ids.rxRoute();
+    await tx`INSERT INTO rx_routes (id, clinic_id, rx_id, pharmacy_id, sent_by, consent_at)
+             VALUES (${id}, ${clinicId}, ${rxId}::uuid, ${pharmacyId}, ${a.id}, now())`;
+    await audit(tx, a.id, null, "rx_send", id, { pharmacy: pharmacyId });
+    return null;
+  });
+  if (r === null) await clinicActivity(d, clinicId, a.id, a.name, "prescription_send", rxId);
+  return r;
 }
 
 function parseRx(b: Record<string, unknown>) {
@@ -509,7 +584,8 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         if (clinical) {
           out.visits = (await tx<VisitRow[]>`${visitSelect(tx)} WHERE patient_id = ${pt.id} ORDER BY visit_at DESC LIMIT 200`).map(visitDto);
           const rxs = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.patient_id = ${pt.id} ORDER BY r.issued_at DESC LIMIT 200`;
-          out.prescriptions = await Promise.all(rxs.map((r) => rxOut(c, clinicId, r)));
+          const sent = await sentFor(c, clinicId, rxs.map((r) => r.id));
+          out.prescriptions = await Promise.all(rxs.map((r) => rxOut(c, clinicId, r, sent)));
         }
         return json(c, out);
       });
@@ -594,10 +670,12 @@ export function clinicPanelRoutes(app: Hono<Env>) {
       const v = parseVisit(b);
       const rxBody = object(b, "prescription");
       const rx = rxBody ? parseRx(rxBody) : null;
+      const send = rxBody ? parseSend(rxBody) : null;
       if (v.visitAt !== null && v.visitAt.getTime() > d.now().getTime() + 5 * 60_000) throw new Invalid("visitAt");
-      return await onClinic(d, clinicId, async (tx) => {
+      if (send) await checkPharmacy(c, clinicId, send.pharmacyId);
+      const out = await onClinic(d, clinicId, async (tx) => {
         const pt = await onePatient(tx, c.req.param("id")!);
-        if (!pt) return err(c, "NOT_FOUND", 404);
+        if (!pt) return null;
         const a = await actor(c, tx);
         const [r] = await tx<{ id: string }[]>`
           INSERT INTO medlink.visits (patient_id, visit_at, doctor_id, doctor_name, complaint, history, examination, diagnosis, plan,
@@ -612,8 +690,15 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         if (rxId) await activity(tx, a, "prescription_create", pt.id, rxId);
         const [visit] = await tx<VisitRow[]>`${visitSelect(tx)} WHERE id = ${r.id}`;
         const prescription = rxId ? (await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`)[0] : null;
-        return json(c, { visit: visitDto(visit), prescription: prescription ? await rxOut(c, clinicId, prescription) : null }, 201);
+        return { visit, prescription, a };
       });
+      if (!out) return err(c, "NOT_FOUND", 404);
+      const sendError = send && out.prescription ? await sendRx(c, clinicId, out.a, out.prescription.id, send.pharmacyId) : null;
+      return json(c, {
+        visit: visitDto(out.visit),
+        prescription: out.prescription ? await rxOut(c, clinicId, out.prescription) : null,
+        ...(sendError ? { sendError } : {}),
+      }, 201);
     }));
 
   // Corrections: by the doctor who wrote the visit, or the manager. Every change is in the activity log.
@@ -646,10 +731,12 @@ export function clinicPanelRoutes(app: Hono<Env>) {
       const { clinicId } = clinicOf(c);
       const b = await body(c);
       const rx = parseRx(b);
+      const send = parseSend(b);
       const visitId = line(b, "visitId", 36);
-      return await onClinic(deps(c), clinicId, async (tx) => {
+      if (send) await checkPharmacy(c, clinicId, send.pharmacyId);
+      const out = await onClinic(deps(c), clinicId, async (tx) => {
         const pt = await onePatient(tx, c.req.param("id")!);
-        if (!pt) return err(c, "NOT_FOUND", 404);
+        if (!pt) return null;
         if (visitId !== null) {
           const [v] = isUuid(visitId) ? await tx`SELECT 1 FROM medlink.visits WHERE id = ${visitId} AND patient_id = ${pt.id}` : [];
           if (!v) throw new Invalid("visitId");
@@ -659,8 +746,72 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         await tx`UPDATE medlink.patients SET updated_at = now() WHERE id = ${pt.id}`;
         await activity(tx, a, "prescription_create", pt.id, id);
         const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${id}`;
-        return json(c, { prescription: await rxOut(c, clinicId, r) }, 201);
+        return { r, a };
       });
+      if (!out) return err(c, "NOT_FOUND", 404);
+      const sendError = send ? await sendRx(c, clinicId, out.a, out.r.id, send.pharmacyId) : null;
+      return json(c, { prescription: await rxOut(c, clinicId, out.r), ...(sendError ? { sendError } : {}) }, 201);
+    }));
+
+  // Sending an existing prescription (or sending it elsewhere): the doctor confirms the patient agreed.
+  route(app, "POST", "/clinic/patients/:id/prescriptions/:rx/send", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const send = parseSend({ send: await body(c) })!;
+      const rxId = c.req.param("rx")!;
+      await checkPharmacy(c, clinicId, send.pharmacyId);
+      const out = await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt || !isUuid(rxId)) return "NOT_FOUND";
+        const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId} AND r.patient_id = ${pt.id}`;
+        if (!r) return "NOT_FOUND";
+        if (r.voided_at !== null) return "ALREADY_VOIDED";
+        return { r, a: await actor(c, tx) };
+      });
+      if (out === "NOT_FOUND") return err(c, out, 404);
+      if (out === "ALREADY_VOIDED") return err(c, out, 409);
+      const e = await sendRx(c, clinicId, out.a, rxId, send.pharmacyId);
+      if (e) return err(c, e, 409);
+      return json(c, { prescription: await rxOut(c, clinicId, out.r) });
+    }));
+
+  // The pharmacies this clinic works with, and the directory of open pharmacies to choose from.
+  route(app, "GET", "/clinic/pharmacies", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const rows = await deps(c).db.run(Scopes.clinic(clinicId), (tx) => tx<{ id: string; name: string; city: string | null; address: string | null; phone: string | null; linked: boolean }[]>`
+        SELECT ph.id, ph.name, ph.city, ph.address, ph.phone,
+               EXISTS (SELECT 1 FROM clinic_pharmacies cp WHERE cp.clinic_id = ${clinicId} AND cp.pharmacy_id = ph.id) AS linked
+        FROM pharmacies ph WHERE ph.status = 'active' ORDER BY ph.city NULLS LAST, ph.name`);
+      return json(c, { pharmacies: rows });
+    }));
+
+  route(app, "PUT", "/clinic/pharmacies/:pharmacy", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      requireJsonType(c);
+      const { p, clinicId } = clinicOf(c);
+      const id = c.req.param("pharmacy")!;
+      const ok = await deps(c).db.run(Scopes.clinic(clinicId), async (tx) => {
+        const [ph] = await tx`SELECT 1 FROM pharmacies WHERE id = ${id} AND status = 'active'`;
+        if (!ph) return false;
+        const r = await tx`INSERT INTO clinic_pharmacies (clinic_id, pharmacy_id, added_by) VALUES (${clinicId}, ${id}, ${p.userId}) ON CONFLICT DO NOTHING`;
+        if (r.count > 0) await audit(tx, p.userId, null, "clinic_pharmacy_add", id, { clinic: clinicId });
+        return true;
+      });
+      return ok ? c.body(null, 204) : err(c, "NOT_FOUND", 404);
+    }));
+
+  // Removing a pharmacy from the list; prescriptions already sent there stay there.
+  route(app, "DELETE", "/clinic/pharmacies/:pharmacy", permission("ClinicClinicalWrite"), (c) =>
+    guarded(c, async () => {
+      requireJsonType(c);
+      const { p, clinicId } = clinicOf(c);
+      const id = c.req.param("pharmacy")!;
+      await deps(c).db.run(Scopes.clinic(clinicId), async (tx) => {
+        const r = await tx`DELETE FROM clinic_pharmacies WHERE clinic_id = ${clinicId} AND pharmacy_id = ${id}`;
+        if (r.count > 0) await audit(tx, p.userId, null, "clinic_pharmacy_remove", id, { clinic: clinicId });
+      });
+      return c.body(null, 204);
     }));
 
   route(app, "POST", "/clinic/patients/:id/prescriptions/:rx/void", permission("ClinicClinicalWrite"), (c) =>
@@ -679,6 +830,9 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         const a = await actor(c, tx);
         await tx`UPDATE medlink.prescriptions SET voided_at = now(), voided_by = ${a.id}, void_reason = ${reason} WHERE id = ${rxId}`;
         await activity(tx, a, "prescription_void", pt.id, rxId);
+        await deps(c).db.run(Scopes.clinic(clinicId), (t) => t`
+          UPDATE rx_routes SET status = 'cancelled', cancelled_at = now(), cancel_reason = 'voided'
+          WHERE clinic_id = ${clinicId} AND rx_id = ${rxId}::uuid AND status = 'sent'`);
         const [r] = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`;
         return json(c, { prescription: await rxOut(c, clinicId, r) });
       });

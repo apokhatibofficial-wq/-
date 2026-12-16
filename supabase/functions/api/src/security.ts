@@ -78,6 +78,8 @@ export const Ids = {
   attendance: () => "att_" + ulid(),
   doctor: () => "doc_" + ulid(),
   clinic: () => "cln_" + ulid(),
+  pharmacy: () => "phm_" + ulid(),
+  rxRoute: () => "rxr_" + ulid(),
 };
 
 // ---------------------------------------------------------------- passwords

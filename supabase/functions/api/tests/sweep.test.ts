@@ -80,6 +80,21 @@ const Expected: Record<string, string> = {
   "PATCH /clinic/team/{id}": "ClinicTeamManage",
   "POST /clinic/team/{id}/link": "ClinicTeamManage",
   "GET /clinic/activity": "ClinicTeamManage",
+  // Electronic prescriptions (2026-12-15): the clinic's pharmacies and sending; the company's pharmacies; the pharmacy panel.
+  "POST /clinic/patients/{id}/prescriptions/{rx}/send": "ClinicClinicalWrite",
+  "GET /clinic/pharmacies": "ClinicClinicalWrite",
+  "PUT /clinic/pharmacies/{pharmacy}": "ClinicClinicalWrite",
+  "DELETE /clinic/pharmacies/{pharmacy}": "ClinicClinicalWrite",
+  "GET /admin/pharmacies": "ViewReports",
+  "POST /admin/pharmacies": "PharmaciesManage",
+  "PATCH /admin/pharmacies/{id}": "PharmaciesManage",
+  "GET /admin/pharmacies/{id}/accounts": "PharmaciesManage",
+  "POST /admin/pharmacies/{id}/accounts": "PharmaciesManage",
+  "POST /admin/pharmacies/{id}/accounts/{user}/link": "PharmaciesManage",
+  "GET /pharmacy/me": "PharmacyDispense",
+  "GET /pharmacy/inbox": "PharmacyDispense",
+  "POST /pharmacy/scan": "PharmacyDispense",
+  "POST /pharmacy/rx/{route}/dispense": "PharmacyDispense",
   "GET /admin/clinics/{id}/accounts": "ClinicsManage",
   "POST /admin/clinics/{id}/accounts": "ClinicsManage",
   "POST /admin/clinics/{id}/accounts/{user}/link": "ClinicsManage",
@@ -151,7 +166,7 @@ const auditCount = async () => (await ownerSql<{ n: number }[]>`SELECT count(*):
 test("Acceptance 25: every endpoint declares who may call it; only the reviewed public ones are open", async () => {
   await TestApi.create();
   const eps = endpoints();
-  assertEquals(eps.length, 115);
+  assertEquals(eps.length, 129);
   for (const e of eps) {
     const isPublic = Public.includes(key(e));
     assert(isPublic || e.rule !== "anonymous", `${key(e)} has no access rule`);
@@ -173,7 +188,7 @@ test("Acceptance 2: without signing in, every non-public endpoint answers 401 an
     assertEquals(r.status, 401, `${key(e)} answered ${r.status} without a session`);
     n++;
   }
-  assertEquals(n, 99);
+  assertEquals(n, 113);
   // The scheduler's endpoint wants its own secret.
   assertEquals((await call(anon, endpoints().find((e) => e.rule === "jobs")!)).status, 403);
   assertEquals(await auditCount(), before);
@@ -204,7 +219,18 @@ test("Acceptance 25: every role is refused (403) on every endpoint whose permiss
     const c = await api.signIn({ id, email, password: done.password, totpSecret: done.totpSecret });
     clients[role] = c;
   }
-  const clinicRoles = ["clinic_manager", "clinic_doctor", "clinic_reception"];
+  // A pharmacist (electronic prescriptions, 2026-12-15).
+  {
+    const pharmacyId = (await owner.post("/admin/pharmacies", { name: "صيدلية المسح" })).body.pharmacy.id;
+    const email = newEmail("pharmacist");
+    const id = "usr_" + ulid();
+    await ownerSql`INSERT INTO users (id, scope, pharmacy_id, email, display_name) VALUES (${id}, 'pharmacy', ${pharmacyId}, ${email}, 'حساب اختبار')`;
+    await ownerSql`INSERT INTO user_roles (user_id, role) VALUES (${id}, 'pharmacist')`;
+    const [{ url }] = await ownerSql<{ url: string }[]>`SELECT medlink_issue_link(${id}, 'activation', 'https://pharmacy.medlink.website') AS url`;
+    const done = await api.completeLink(url.slice(url.indexOf("#t=") + 3));
+    clients.pharmacist = await api.signIn({ id, email, password: done.password, totpSecret: done.totpSecret });
+  }
+  const clinicRoles = ["clinic_manager", "clinic_doctor", "clinic_reception", "pharmacist"];
   const before = await auditCount();
   const all = endpoints();
   let refused = 0;

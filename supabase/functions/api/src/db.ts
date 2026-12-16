@@ -7,9 +7,10 @@ export type Tx = postgres.TransactionSql<Record<string, unknown>>;
 export type Sql = postgres.Sql<Record<string, unknown>>;
 
 export interface DbScope {
-  scope: "system" | "company" | "hospital" | "clinic";
+  scope: "system" | "company" | "hospital" | "clinic" | "pharmacy";
   hospitalId: string | null;
   clinicId?: string | null;
+  pharmacyId?: string | null;
 }
 
 export const Scopes = {
@@ -23,6 +24,10 @@ export const Scopes = {
   clinic(clinicId: string | null): DbScope {
     if (!clinicId) throw new Error("clinic id required");
     return { scope: "clinic", hospitalId: null, clinicId };
+  },
+  pharmacy(pharmacyId: string | null): DbScope {
+    if (!pharmacyId) throw new Error("pharmacy id required");
+    return { scope: "pharmacy", hospitalId: null, pharmacyId };
   },
 };
 
@@ -47,7 +52,7 @@ export class Db {
   run<T>(scope: DbScope, work: (tx: Tx) => Promise<T>): Promise<T> {
     return this.sql.begin(async (tx) => {
       await tx`SELECT set_config('app.scope', ${scope.scope}, true), set_config('app.hospital_id', ${scope.hospitalId ?? ""}, true),
-                      set_config('app.clinic_id', ${scope.clinicId ?? ""}, true)`;
+                      set_config('app.clinic_id', ${scope.clinicId ?? ""}, true), set_config('app.pharmacy_id', ${scope.pharmacyId ?? ""}, true)`;
       return await work(tx);
     }) as Promise<T>;
   }

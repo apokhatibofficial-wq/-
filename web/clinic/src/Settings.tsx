@@ -1,6 +1,6 @@
 // The prescription letterhead (manager) with a live preview, and everyone's own professional details.
 import { useEffect, useState } from 'react';
-import { C, type PrintSettings } from './api';
+import { C, type ClinicPharmacy, type PrintSettings } from './api';
 import { usePanel } from './App';
 import { Icon } from './icons';
 import { Field, failure } from './ui';
@@ -52,6 +52,7 @@ export function Settings() {
               </div>
             </section>
           )}
+          {can.chart && <PharmaciesCard />}
           <section className="cl-card">
             <header className="cl-card-head"><h2 className="cl-card-title"><Icon name="user" />{t.profileCard}</h2></header>
             <div className="cl-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -81,5 +82,46 @@ export function Settings() {
         </section>
       </div>
     </>
+  );
+}
+
+/** The pharmacies the clinic's doctors may send prescriptions to, picked from those MEDLINK has opened. */
+function PharmaciesCard() {
+  const { t, toast } = usePanel();
+  const [list, setList] = useState<ClinicPharmacy[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => { C.pharmacies().then(r => setList(r.pharmacies)).catch(() => setList([])); }, []);
+  async function toggle(p: ClinicPharmacy) {
+    setBusy(p.id);
+    try {
+      await C.linkPharmacy(p.id, !p.linked);
+      setList(l => l?.map(x => (x.id === p.id ? { ...x, linked: !p.linked } : x)) ?? l);
+      toast(t.saved);
+    } catch (e) { toast(failure(t, e).text); } finally { setBusy(null); }
+  }
+  const sorted = list ? [...list].sort((a, b) => Number(b.linked) - Number(a.linked)) : null;
+  return (
+    <section className="cl-card">
+      <header className="cl-card-head"><h2 className="cl-card-title"><Icon name="pill" />{t.ph.card}</h2>{list && <span className="cl-count">{list.filter(p => p.linked).length}</span>}</header>
+      <div className="cl-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <p className="cl-sub" style={{ margin: 0, fontSize: 13.5 }}>{t.ph.cardSub}</p>
+        {sorted === null ? <div className="cl-skel" style={{ height: 42 }} /> : sorted.length === 0 ? <p className="cl-sub" style={{ margin: 0 }}>{t.ph.empty}</p> : (
+          <ul className="cl-list" style={{ border: '1px solid var(--cl-line)', borderRadius: 8 }}>
+            {sorted.map(p => (
+              <li key={p.id} className="cl-row" style={{ cursor: 'default' }}>
+                <span className="cl-row-main">
+                  <span className="cl-row-title">{p.name}</span>
+                  <span className="cl-row-meta">{[p.city, p.address].filter(Boolean).join(' · ')}{p.phone && <bdi className="cl-num" dir="ltr">{p.phone}</bdi>}</span>
+                </span>
+                {p.linked && <span className="cl-badge cl-badge-green"><Icon name="check" size={13} />{t.ph.linked}</span>}
+                <button className={'cl-btn cl-btn-sm ' + (p.linked ? 'cl-btn-ghost' : 'cl-btn-primary')} disabled={busy !== null} onClick={() => void toggle(p)}>
+                  {p.linked ? t.ph.remove : <><Icon name="plus" size={15} />{t.ph.add}</>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }

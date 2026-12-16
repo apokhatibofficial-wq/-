@@ -139,3 +139,24 @@ export async function inviteClinicUser(d: Deps, tx: Tx, clinicId: string, email:
   await audit(tx, actorId, null, "clinic_user_invite", id, { clinic: clinicId, role });
   return { error: null, userId: id, mail: link.mail };
 }
+
+// ---------------------------------------------------------------- pharmacy accounts (electronic prescriptions, 2026-12-15)
+export async function listPharmacyUsers(tx: Tx, pharmacyId: string): Promise<ClinicUserRow[]> {
+  return await tx<ClinicUserRow[]>`
+    SELECT u.id, u.email::text AS email, coalesce(u.display_name, u.email::text) AS display_name, u.status,
+           (SELECT role FROM user_roles r WHERE r.user_id = u.id ORDER BY role LIMIT 1) AS role,
+           u.totp_secret_enc IS NOT NULL AS has2fa, u.created_at,
+           (SELECT max(s.last_seen_at) FROM sessions s WHERE s.user_id = u.id) AS last_seen_at
+    FROM users u WHERE u.pharmacy_id = ${pharmacyId} AND u.scope = 'pharmacy' ORDER BY u.created_at`;
+}
+
+export async function invitePharmacyUser(d: Deps, tx: Tx, pharmacyId: string, email: string, displayName: string, actorId: string): Promise<InviteResult> {
+  const [{ taken }] = await tx<{ taken: boolean }[]>`SELECT EXISTS (SELECT 1 FROM users WHERE email = ${email}) AS taken`;
+  if (taken) return { error: "EMAIL_TAKEN" };
+  const id = Ids.user();
+  await tx`INSERT INTO users (id, scope, pharmacy_id, email, display_name) VALUES (${id}, 'pharmacy', ${pharmacyId}, ${email}, ${displayName})`;
+  await tx`INSERT INTO user_roles (user_id, role) VALUES (${id}, 'pharmacist')`;
+  const link = await issueLink(d, tx, id, "activation", actorId);
+  await audit(tx, actorId, null, "pharmacy_user_invite", id, { pharmacy: pharmacyId });
+  return { error: null, userId: id, mail: link.mail };
+}
