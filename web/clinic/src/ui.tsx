@@ -138,3 +138,26 @@ export function useDebounced<T>(value: T, ms: number): T {
   }, [value, ms]);
   return v;
 }
+
+/**
+ * The clinic logo screen (clinic.medlink): while the panel opens or reloads, and over the screen during a major action
+ * (saving a visit, a prescription or a patient, sending to a pharmacy, making a PDF).
+ */
+export function BrandLoader({ label, overlay }: { label?: string | null; overlay?: boolean }) {
+  return (
+    <div className={'cl-loader' + (overlay ? ' cl-loader-overlay' : '')} role="status" aria-live="polite">
+      <div className="cl-loader-in">
+        <span className="cl-loader-logo"><img src="/assets/clinic-medlink-logo.svg" alt="clinic.medlink" width={300} height={121} /></span>
+        <span className="cl-loader-bar" aria-hidden="true"><i /></span>
+        {label && <p>{label}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** True once `ms` have passed since the first render: the logo screen stays long enough to be seen. */
+export function useAfter(ms: number): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => { const id = window.setTimeout(() => setDone(true), ms); return () => window.clearTimeout(id); }, [ms]);
+  return done;
+}

@@ -7,7 +7,7 @@ import { Avatar, Empty, Skeleton, failure } from './ui';
 import { ageText, dateDay, fileNo, phoneText, relativeDay, time, todayLocal } from './format';
 
 export function Overview() {
-  const { t, l, me, go, can, newPatient } = usePanel();
+  const { t, l, me, go, can, newPatient, search } = usePanel();
   const [o, setO] = useState<O | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { C.overview().then(setO).catch(e => setError(failure(t, e).text)); }, [t]);
@@ -28,6 +28,22 @@ export function Overview() {
         </div>
       </div>
       {error && <div className="cl-alert cl-alert-red"><Icon name="alert" />{error}</div>}
+      <div className="cl-quick" aria-label={t.ux.quickTitle}>
+        {can.write && (
+          <button className="cl-quick-tile cl-quick-primary" onClick={() => newPatient()}>
+            <span className="cl-quick-ico"><Icon name="plus" size={22} /></span>
+            <span><b>{t.ux.qNew}</b><small>{t.ux.qNewSub}</small></span>
+          </button>
+        )}
+        <button className="cl-quick-tile" onClick={search}>
+          <span className="cl-quick-ico"><Icon name="search" size={22} /></span>
+          <span><b>{t.ux.qFind}</b><small>{t.ux.qFindSub}</small></span>
+        </button>
+        <button className="cl-quick-tile" onClick={() => go({ page: 'patients' })}>
+          <span className="cl-quick-ico"><Icon name="users" size={22} /></span>
+          <span><b>{t.ux.qList}</b><small>{t.ux.qListSub}</small></span>
+        </button>
+      </div>
       <div className="cl-kpis">
         {kpis.map((k, i) => (
           <div key={k.k} className={'cl-card cl-kpi' + (i === 0 ? ' cl-kpi-hero' : '')}>

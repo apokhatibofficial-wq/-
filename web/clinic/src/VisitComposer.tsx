@@ -4,7 +4,7 @@ import { C, type DrugSuggestion, type Patient, type Prescription, type RxItem, t
 import { usePanel } from './App';
 import { Icon, type IconName } from './icons';
 import { Field, Sheet, failure, useDebounced } from './ui';
-import { addDaysIso, bmi, todayLocal } from './format';
+import { addDaysIso, bmi, dateShort, todayLocal } from './format';
 import type { PaperData } from './Paper';
 import { SendPicker, sendBody, useLinkedPharmacies, type SendChoice } from './SendRx';
 
@@ -20,11 +20,14 @@ const VitalFields: { k: VKey; label: 'pulse' | 'temp' | 'weight' | 'height' | 's
   { k: 'glucose', label: 'glucose', icon: 'drop' },
 ];
 
-export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
-  patient: Patient; visit?: Visit; mode: 'visit' | 'rx'; onClose: () => void;
+export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }: {
+  patient: Patient; visit?: Visit; mode: 'visit' | 'rx';
+  /** The patient's latest prescription that was not voided: "repeat last prescription" copies its medicines. */
+  lastRx?: Prescription | null;
+  onClose: () => void;
   onSaved: (r: { visit?: Visit; prescription?: Prescription | null; sendError?: string }, print: PaperData | null) => void;
 }) {
-  const { t, me, can } = usePanel();
+  const { t, l, me, can, busy: busyScreen } = usePanel();
   const pharmacies = useLinkedPharmacies();
   const [send, setSend] = useState<SendChoice>({ pharmacyId: '', consent: false });
   const today = todayLocal();
@@ -38,6 +41,18 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
     return o;
   });
   const [rows, setRows] = useState<Row[]>(mode === 'rx' ? [emptyRow()] : []);
+  // The form opens short (complaint, diagnosis, plan, follow-up, prescription); the rest opens when the doctor needs it.
+  const [more, setMore] = useState({
+    vitals: !!visit && Object.values(visit.vitals).some(x => x != null),
+    history: !!visit?.history, examination: !!visit?.examination,
+  });
+  const repeatable = lastRx && !lastRx.voided && lastRx.items.length > 0 ? lastRx : null;
+  const rowsEmpty = rows.every(r => !r.drug.trim());
+  function repeatLast() {
+    if (!repeatable) return;
+    setRows(repeatable.items.map(i => ({ drug: i.drug, dose: i.dose ?? '', frequency: i.frequency ?? '', duration: i.duration ?? '', instructions: i.instructions ?? '' })));
+    if (repeatable.notes && !rxNotes) setRxNotes(repeatable.notes);
+  }
   const [rxNotes, setRxNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ text: string; field: string | null } | null>(null);
@@ -55,14 +70,14 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
       let result: { visit?: Visit; prescription?: Prescription | null; sendError?: string };
       if (mode === 'rx') {
         if (rx.length === 0) { setErr({ text: t.errors.required, field: 'items.0.drug' }); return; }
-        result = await C.createRx(patient.id, { visitId: null, items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) });
+        result = await busyScreen(t.ux.busySave, () => C.createRx(patient.id, { visitId: null, items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) }));
       } else {
         const body: VisitInput = {
           complaint: n(s.complaint), history: n(s.history), examination: n(s.examination), diagnosis: n(s.diagnosis), plan: n(s.plan),
           followUp: n(s.followUp), vitals: Object.fromEntries(Object.entries(vit).map(([k, v]) => [k, v.trim() ? Number(v) : null])),
           prescription: !visit && rx.length > 0 ? { items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) } : null,
         };
-        result = visit ? await C.updateVisit(patient.id, visit.id, body) : await C.createVisit(patient.id, body);
+        result = await busyScreen(t.ux.busySave, () => (visit ? C.updateVisit(patient.id, visit.id, body) : C.createVisit(patient.id, body)));
       }
       const p = result.prescription ?? null;
       const paper: PaperData | null = print && p ? {
@@ -88,7 +103,15 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
       </>}>
       {mode === 'visit' && (
         <>
-          <section className="cl-section">
+          {(!more.vitals || !more.history || !more.examination) && (
+            <div className="cl-more">
+              <span>{t.ux.moreFields}</span>
+              {!more.vitals && <button type="button" className="cl-chip cl-chip-add" onClick={() => setMore({ ...more, vitals: true })}><Icon name="plus" size={14} />{t.ux.addVitals}</button>}
+              {!more.history && <button type="button" className="cl-chip cl-chip-add" onClick={() => setMore({ ...more, history: true })}><Icon name="plus" size={14} />{t.ux.addHistory}</button>}
+              {!more.examination && <button type="button" className="cl-chip cl-chip-add" onClick={() => setMore({ ...more, examination: true })}><Icon name="plus" size={14} />{t.ux.addExam}</button>}
+            </div>
+          )}
+          {more.vitals && <section className="cl-section">
             <h3 className="cl-section-title"><Icon name="heart" />{t.vitalsTitle}</h3>
             <div className="cl-vin">
               <label className="cl-field" data-invalid={!!(bad('bpSys') || bad('bpDia'))}>
@@ -114,14 +137,14 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
                 <span className="cl-vin-row"><b style={{ fontSize: 18, color: 'var(--cl-royal)' }}>{b ?? '—'}</b></span>
               </div>
             </div>
-          </section>
+          </section>}
           <section className="cl-section">
             <h3 className="cl-section-title"><Icon name="stethoscope" />{t.visit}</h3>
             <Field label={t.sections.complaint} error={bad('complaint')}><textarea className="cl-textarea" rows={2} value={s.complaint} onChange={set('complaint')} autoFocus /></Field>
-            <Field label={t.sections.history} error={bad('history')}><textarea className="cl-textarea" rows={3} value={s.history} onChange={set('history')} /></Field>
-            <Field label={t.sections.examination} error={bad('examination')}><textarea className="cl-textarea" rows={3} value={s.examination} onChange={set('examination')} /></Field>
+            {more.history && <Field label={t.sections.history} error={bad('history')}><textarea className="cl-textarea" rows={3} value={s.history} onChange={set('history')} autoFocus={!visit?.history} /></Field>}
+            {more.examination && <Field label={t.sections.examination} error={bad('examination')}><textarea className="cl-textarea" rows={3} value={s.examination} onChange={set('examination')} autoFocus={!visit?.examination} /></Field>}
             <Field label={t.sections.diagnosis} error={bad('diagnosis')}><input className="cl-input" value={s.diagnosis} onChange={set('diagnosis')} style={{ fontWeight: 600 }} /></Field>
-            <Field label={t.sections.plan} error={bad('plan')}><textarea className="cl-textarea" rows={3} value={s.plan} onChange={set('plan')} /></Field>
+            <Field label={t.sections.plan} error={bad('plan')}><textarea className="cl-textarea" rows={2} value={s.plan} onChange={set('plan')} /></Field>
             <div className="cl-field">
               <span className="cl-label">{t.followUp}</span>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -143,7 +166,14 @@ export function VisitComposer({ patient, visit, mode, onClose, onSaved }: {
           {rows.map((r, i) => (
             <DrugRow key={i} n={i + 1} row={r} error={bad(`items.${i}.drug`)} onChange={nr => setRows(rows.map((x, j) => (j === i ? nr : x)))} onRemove={() => setRows(rows.filter((_, j) => j !== i))} />
           ))}
-          <div><button type="button" className="cl-btn cl-btn-ghost cl-btn-sm" onClick={() => setRows([...rows, emptyRow()])}><Icon name="plus" size={16} />{t.addDrug}</button></div>
+          <div className="cl-rx-actions">
+            <button type="button" className="cl-btn cl-btn-ghost cl-btn-sm" onClick={() => setRows([...rows, emptyRow()])}><Icon name="plus" size={16} />{t.addDrug}</button>
+            {repeatable && rowsEmpty && (
+              <button type="button" className="cl-btn cl-btn-quiet cl-btn-sm" onClick={repeatLast} title={t.ux.repeatFrom(dateShort(repeatable.issuedAt, l))}>
+                <Icon name="history" size={16} />{t.ux.repeatRx}<small className="cl-rx-from">{dateShort(repeatable.issuedAt, l)}</small>
+              </button>
+            )}
+          </div>
           {rows.length > 0 && <Field label={t.rxNotes} hint={t.f.optional}><textarea className="cl-textarea" rows={2} value={rxNotes} onChange={e => setRxNotes(e.target.value)} /></Field>}
         </section>
       )}

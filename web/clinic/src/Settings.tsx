@@ -7,7 +7,7 @@ import { Field, failure } from './ui';
 import { Paper } from './Paper';
 
 export function Settings() {
-  const { t, l, me, setMe, can, toast } = usePanel();
+  const { t, l, me, setMe, can, toast, busy: busyScreen } = usePanel();
   const [ps, setPs] = useState<PrintSettings>(me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null });
   const [prof, setProf] = useState({ displayName: me.me.displayName, title: me.me.title ?? '', licenseNo: me.me.licenseNo ?? '' });
   const [busy, setBusy] = useState<'print' | 'profile' | null>(null);
@@ -18,14 +18,14 @@ export function Settings() {
   async function savePrint() {
     setBusy('print'); setErr(null);
     try {
-      const r = await C.saveSettings({ printName: ps.printName.trim(), printSpecialty: n(ps.printSpecialty), printPhone: n(ps.printPhone), printAddress: n(ps.printAddress), printFooter: n(ps.printFooter) });
+      const r = await busyScreen(t.ux.busySave, () => C.saveSettings({ printName: ps.printName.trim(), printSpecialty: n(ps.printSpecialty), printPhone: n(ps.printPhone), printAddress: n(ps.printAddress), printFooter: n(ps.printFooter) }));
       setPs(r.print); setMe({ ...me, print: r.print }); toast(t.saved);
     } catch (e) { setErr(failure(t, e)); } finally { setBusy(null); }
   }
   async function saveProfile() {
     setBusy('profile'); setErr(null);
     try {
-      const r = await C.profile({ displayName: prof.displayName.trim(), title: n(prof.title), licenseNo: n(prof.licenseNo) });
+      const r = await busyScreen(t.ux.busySave, () => C.profile({ displayName: prof.displayName.trim(), title: n(prof.title), licenseNo: n(prof.licenseNo) }));
       setMe({ ...me, me: r.me }); toast(t.saved);
     } catch (e) { setErr(failure(t, e)); } finally { setBusy(null); }
   }

@@ -8,7 +8,7 @@ import { C, type ClinicMe } from './api';
 import { CT, type CText } from './text';
 import type { L } from './format';
 import { Icon, type IconName } from './icons';
-import { Toast, useToast } from './ui';
+import { BrandLoader, Toast, useAfter, useToast } from './ui';
 import { CommandPalette } from './CommandPalette';
 import { Overview } from './Overview';
 import { Patients } from './Patients';
@@ -38,6 +38,10 @@ const pathOf = (r: Route) => (r.page === 'overview' ? '/' : r.page === 'patient'
 export type Panel = {
   t: CText; l: L; me: ClinicMe; setMe: (m: ClinicMe) => void;
   go: (r: Route) => void; toast: (s: string) => void; print: (d: PaperData) => void;
+  /** Runs a major action under the clinic logo screen (shown for at least a moment so it is seen, not flashed). */
+  busy: <R>(label: string, fn: () => Promise<R>) => Promise<R>;
+  /** Opens the patient search (the same as Ctrl K). */
+  search: () => void;
   can: { clinical: boolean; chart: boolean; write: boolean; team: boolean; settings: boolean };
   newPatient: (name?: string) => void;
 };
@@ -48,6 +52,7 @@ export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
   const [user, setUser] = useState<Me | null | undefined>(undefined);
   const isLink = window.location.pathname.replace(/\/+$/, '') === '/link';
+  const booted = useAfter(900);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -68,13 +73,13 @@ export function App() {
   useEffect(() => { if (!isLink) void refresh(); }, [isLink, refresh]);
 
   if (isLink) return <LinkPage audience="clinic" lang={lang} onLang={setLang} />;
-  if (user === undefined) return null;
+  if (user === undefined) return <BrandLoader />;
   if (user === null || user.scope !== 'clinic')
     return <SignIn audience="clinic" lang={lang} onLang={setLang} onSignedIn={(u, csrf) => { setCsrf(csrf); setUser(u); }} />;
-  return <ClinicPanel user={user} lang={lang} setLang={setLang} onSignedOut={() => setUser(null)} />;
+  return <ClinicPanel user={user} lang={lang} setLang={setLang} booted={booted} onSignedOut={() => setUser(null)} />;
 }
 
-function ClinicPanel({ user, lang, setLang, onSignedOut }: { user: Me; lang: Lang; setLang: (l: Lang) => void; onSignedOut: () => void }) {
+function ClinicPanel({ user, lang, setLang, booted, onSignedOut }: { user: Me; lang: Lang; setLang: (l: Lang) => void; booted: boolean; onSignedOut: () => void }) {
   const l: L = lang === 'ar' ? 'ar' : 'en';
   const t = CT[l];
   const [me, setMe] = useState<ClinicMe | null>(null);
@@ -85,6 +90,16 @@ function ClinicPanel({ user, lang, setLang, onSignedOut }: { user: Me; lang: Lan
   const [creating, setCreating] = useState<{ name?: string } | null>(null);
   const [toastMsg, toast] = useToast();
   const [print, printNode] = usePrint(t, l);
+  const [busyLabel, setBusyLabel] = useState<string | null>(null);
+  const busy = useCallback(async <R,>(label: string, fn: () => Promise<R>): Promise<R> => {
+    setBusyLabel(label);
+    const start = Date.now();
+    try { return await fn(); } finally {
+      const rest = 700 - (Date.now() - start);
+      if (rest > 0) await new Promise(r => window.setTimeout(r, rest));
+      setBusyLabel(null);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -131,14 +146,14 @@ function ClinicPanel({ user, lang, setLang, onSignedOut }: { user: Me; lang: Lan
   }
 
   if (failed) return <StateScreen t={t} icon="server" title={t.unreachableTitle} body={t.unreachableBody} action={<button className="cl-btn cl-btn-primary" onClick={load}>{t.retry}</button>} />;
-  if (!me) return <div className="cl"><div className="cl-state"><div className="cl-pulse"><Icon name="stethoscope" size={26} /></div></div></div>;
+  if (!me || !booted) return <div className="cl"><BrandLoader label={t.ux.busyOpen} /></div>;
   if (!me.clinic.ready) {
     const unreachable = me.clinic.reason === 'CLINIC_DB_UNREACHABLE';
     return <StateScreen t={t} icon="server" title={unreachable ? t.unreachableTitle : t.notReadyTitle} body={unreachable ? t.unreachableBody : t.notReadyBody}
       action={<div style={{ display: 'flex', gap: 10 }}><button className="cl-btn cl-btn-primary" onClick={load}>{t.retry}</button><button className="cl-btn cl-btn-ghost" onClick={signOut}>{t.signOut}</button></div>} />;
   }
 
-  const panel: Panel = { t, l, me, setMe, go, toast, print, can, newPatient: (name) => setCreating({ name }) };
+  const panel: Panel = { t, l, me, setMe, go, toast, print, busy, search: () => setPalette(true), can, newPatient: (name) => setCreating({ name }) };
   const nav: { key: Route['page']; icon: IconName; label: string; show: boolean }[] = [
     { key: 'overview', icon: 'home', label: t.nav.overview, show: true },
     { key: 'patients', icon: 'users', label: t.nav.patients, show: true },
@@ -158,7 +173,7 @@ function ClinicPanel({ user, lang, setLang, onSignedOut }: { user: Me; lang: Lan
             <div className="cl-brand">
               <img src="/assets/medlink-logo-white.svg" alt="MEDLINK" />
               <div className="cl-brand-clinic">{me.clinic.name}</div>
-              <span className="cl-brand-tag"><Icon name="stethoscope" size={13} />{t.product}</span>
+              <span className="cl-brand-tag">{t.product}</span>
             </div>
             <nav className="cl-nav" aria-label={t.product}>
               {nav.filter(n => n.show).map(n => (
@@ -207,6 +222,7 @@ function ClinicPanel({ user, lang, setLang, onSignedOut }: { user: Me; lang: Lan
         {palette && <CommandPalette onClose={() => setPalette(false)} />}
         {creating && <PatientForm initialName={creating.name} onClose={() => setCreating(null)} onSaved={p => { setCreating(null); go({ page: 'patient', id: p.id }); }} />}
         <Toast msg={toastMsg} />
+        {busyLabel && <BrandLoader label={busyLabel} overlay />}
         {printNode}
       </div>
     </PanelContext.Provider>

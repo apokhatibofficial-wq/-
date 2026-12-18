@@ -93,4 +93,5 @@ export const C = {
   editMember: (id: string, b: Record<string, unknown>) => api<{ member: Member }>('PATCH', `/clinic/team/${id}`, b),
   sendLink: (id: string) => api<{ emailSent: boolean }>('POST', `/clinic/team/${id}/link`, {}),
   activity: () => api<{ activity: ActivityEntry[] }>('GET', '/clinic/activity'),
+  exportLog: (id: string) => api<void>('POST', `/clinic/patients/${id}/export`, {}),
 };

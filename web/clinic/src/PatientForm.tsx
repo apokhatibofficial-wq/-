@@ -11,7 +11,7 @@ const Blood = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const Marital = ['single', 'married', 'divorced', 'widowed'] as const;
 
 export function PatientForm({ patient, initialName, onClose, onSaved }: { patient?: Patient; initialName?: string; onClose: () => void; onSaved: (p: Patient) => void }) {
-  const { t, l, go } = usePanel();
+  const { t, l, go, busy: busyScreen } = usePanel();
   const today = todayLocal();
   const [v, setV] = useState({
     fullName: patient?.fullName ?? initialName ?? '', sex: (patient?.sex ?? null) as Sex | null,
@@ -39,7 +39,7 @@ export function PatientForm({ patient, initialName, onClose, onSaved }: { patien
       maritalStatus: s(v.maritalStatus), bloodType: s(v.bloodType), notes: s(v.notes), force: force || undefined,
     };
     try {
-      const r = patient ? await C.updatePatient(patient.id, b) : await C.createPatient(b);
+      const r = await busyScreen(t.ux.busySave, () => (patient ? C.updatePatient(patient.id, b) : C.createPatient(b)));
       onSaved(r.patient);
     } catch (e) {
       if (e instanceof ApiError && e.code === 'POSSIBLE_DUPLICATE') {

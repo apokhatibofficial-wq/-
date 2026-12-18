@@ -12,13 +12,15 @@ import { VisitComposer } from './VisitComposer';
 import { sig, type PaperData } from './Paper';
 import { SendSheet, SentLine } from './SendRx';
 
-type Tab = 'timeline' | 'prescriptions' | 'profile';
+type Tab = 'summary' | 'timeline' | 'prescriptions' | 'profile';
 
 export function PatientRecordPage({ id }: { id: string }) {
-  const { t, l, go, can, toast, print, me } = usePanel();
+  const { t, l, go, can, toast, print, me, busy } = usePanel();
   const [rec, setRec] = useState<PatientRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>(can.clinical ? 'timeline' : 'profile');
+  const [tab, setTab] = useState<Tab>(can.clinical ? 'summary' : 'profile');
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [allOpen, setAllOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [composer, setComposer] = useState<{ mode: 'visit' | 'rx'; visit?: Visit } | null>(null);
   const [voiding, setVoiding] = useState<Prescription | null>(null);
@@ -47,18 +49,35 @@ export function PatientRecordPage({ id }: { id: string }) {
   });
   const rxByVisit = new Map((rec.prescriptions ?? []).filter(r => r.visitId).map(r => [r.visitId!, r]));
   const lastVitals = (rec.visits ?? []).find(v => Object.values(v.vitals).some(x => x != null))?.vitals ?? null;
+  const lastVisit = rec.visits?.[0] ?? null;
+  const latestRx = (rec.prescriptions ?? []).find(r => !r.voided) ?? null;
+  const nextFollow = (rec.visits ?? []).map(v => v.followUp).filter((d): d is string => !!d && d >= today).sort()[0] ?? null;
+  const canEditVisit = (v: Visit) => can.chart && (v.doctorId === me.me.id || me.me.roles.includes('clinic_manager'));
+  const isOpen = (v: Visit, i: number) => allOpen || i === 0 || open.has(v.id);
+  const toggle = (id: string) => setOpen(o => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+
+  async function downloadPdf() {
+    try {
+      await busy(t.ux.busyPdf, async () => {
+        const { downloadPatientPdf } = await import('./PatientPdf');
+        await downloadPatientPdf(rec!, me, t, l);
+      });
+      toast(t.ux.pdfDone);
+      C.exportLog(p.id).catch(() => undefined);
+    } catch { toast(t.ux.pdfFailed); }
+  }
 
   async function doVoid() {
     if (!voiding || !reason.trim()) return;
     try {
-      const r = await C.voidRx(p.id, voiding.id, reason.trim());
+      const r = await busy(t.ux.busyVoid, () => C.voidRx(p.id, voiding.id, reason.trim()));
       merge({ prescriptions: (rec!.prescriptions ?? []).map(x => (x.id === r.prescription.id ? r.prescription : x)) });
       setVoiding(null); setReason('');
     } catch (e) { toast(failure(t, e).text); }
   }
 
   const tabs: { k: Tab; label: string; n?: number }[] = can.clinical
-    ? [{ k: 'timeline', label: t.tabs.timeline, n: rec.visits?.length }, { k: 'prescriptions', label: t.tabs.prescriptions, n: rec.prescriptions?.length }, { k: 'profile', label: t.tabs.profile }]
+    ? [{ k: 'summary', label: t.ux.tabSummary }, { k: 'timeline', label: t.ux.tabVisits, n: rec.visits?.length }, { k: 'prescriptions', label: t.tabs.prescriptions, n: rec.prescriptions?.length }, { k: 'profile', label: t.tabs.profile }]
     : [{ k: 'profile', label: t.tabs.profile }];
 
   return (
@@ -79,6 +98,7 @@ export function PatientRecordPage({ id }: { id: string }) {
           </div>
         </div>
         <div className="cl-hero-actions">
+          {can.clinical && <button className="cl-btn cl-btn-ghost" onClick={downloadPdf}><Icon name="download" size={16} />{t.ux.pdf}</button>}
           {can.write && <button className="cl-btn cl-btn-ghost" onClick={() => setEditing(true)}><Icon name="edit" size={16} />{t.editInfo}</button>}
           {can.chart && <button className="cl-btn cl-btn-ghost" onClick={() => setComposer({ mode: 'rx' })}><Icon name="rx" size={16} />{t.newRx}</button>}
           {can.chart && <button className="cl-btn cl-btn-primary" onClick={() => setComposer({ mode: 'visit' })}><Icon name="plus" />{t.newVisit}</button>}
@@ -87,7 +107,7 @@ export function PatientRecordPage({ id }: { id: string }) {
 
       <AllergyBanner allergies={rec.allergies} patientId={p.id} onChange={merge} />
 
-      <div className={'cl-record' + (can.clinical ? '' : ' cl-record-solo')}>
+      <div className={'cl-record' + (can.clinical && tab === 'summary' ? '' : ' cl-record-solo')}>
         <div style={{ minWidth: 0 }}>
           <div className="cl-tabs" role="tablist">
             {tabs.map(x => (
@@ -99,19 +119,52 @@ export function PatientRecordPage({ id }: { id: string }) {
 
           {!can.clinical && <div className="cl-alert cl-alert-blue" style={{ marginBottom: 16 }}><Icon name="lock" />{t.receptionOnly}</div>}
 
+          {tab === 'summary' && can.clinical && (
+            <div className="cl-summary">
+              <div className={'cl-alert ' + (nextFollow ? 'cl-alert-blue' : 'cl-alert-grey')}>
+                <Icon name="calendar" size={17} />{t.ux.nextFollowUp}: <b>{nextFollow ? dateLong(nextFollow + 'T12:00:00', l) : t.ux.noFollowUp}</b>
+              </div>
+              {!lastVisit ? (
+                <div className="cl-card"><Empty icon="stethoscope" action={can.chart ? <button className="cl-btn cl-btn-primary" onClick={() => setComposer({ mode: 'visit' })}><Icon name="plus" />{t.newVisit}</button> : undefined}>{t.timelineEmpty}</Empty></div>
+              ) : (
+                <>
+                  <div className="cl-sum-label">{t.ux.lastVisit}</div>
+                  <VisitCard v={lastVisit} rx={rxByVisit.get(lastVisit.id)} canEdit={canEditVisit(lastVisit)}
+                    onEdit={() => setComposer({ mode: 'visit', visit: lastVisit })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} onSend={rx => setSending(rx)} />
+                  {(rec.visits?.length ?? 0) > 1 && <button className="cl-btn cl-btn-ghost cl-sum-more" onClick={() => setTab('timeline')}>{t.ux.allVisits} <span className="cl-count cl-num">{rec.visits!.length}</span><Icon name="chevron" size={16} className="cl-flip" /></button>}
+                </>
+              )}
+              {latestRx && latestRx.visitId !== lastVisit?.id && (
+                <>
+                  <div className="cl-sum-label">{t.ux.latestRx}</div>
+                  <RxBox rx={latestRx} onPrint={() => print(paper(latestRx))} onVoid={can.chart ? () => setVoiding(latestRx) : undefined} onSend={can.chart ? () => setSending(latestRx) : undefined} showDate />
+                </>
+              )}
+            </div>
+          )}
+
           {tab === 'timeline' && can.clinical && (
             (rec.visits ?? []).length === 0 ? (
               <div className="cl-card"><Empty icon="stethoscope" action={can.chart ? <button className="cl-btn cl-btn-primary" onClick={() => setComposer({ mode: 'visit' })}><Icon name="plus" />{t.newVisit}</button> : undefined}>{t.timelineEmpty}</Empty></div>
             ) : (
-              <div className="cl-timeline">
-                {rec.visits!.map(v => (
-                  <div key={v.id} className="cl-tl-item">
-                    <span className="cl-tl-dot" />
-                    <VisitCard v={v} rx={rxByVisit.get(v.id)} canEdit={can.chart && (v.doctorId === me.me.id || me.me.roles.includes('clinic_manager'))}
-                      onEdit={() => setComposer({ mode: 'visit', visit: v })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} onSend={rx => setSending(rx)} />
+              <>
+                {rec.visits!.length > 1 && (
+                  <div className="cl-tl-tools">
+                    <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={() => { setAllOpen(!allOpen); setOpen(new Set()); }}>
+                      <Icon name="list" size={15} />{allOpen ? t.ux.collapseAll : t.ux.expandAll}
+                    </button>
                   </div>
-                ))}
-              </div>
+                )}
+                <div className="cl-timeline">
+                  {rec.visits!.map((v, i) => (
+                    <div key={v.id} className="cl-tl-item">
+                      <span className="cl-tl-dot" />
+                      <VisitCard v={v} rx={rxByVisit.get(v.id)} canEdit={canEditVisit(v)} collapsed={!isOpen(v, i)} onToggle={i === 0 || allOpen ? undefined : () => toggle(v.id)}
+                        onEdit={() => setComposer({ mode: 'visit', visit: v })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} onSend={rx => setSending(rx)} />
+                    </div>
+                  ))}
+                </div>
+              </>
             )
           )}
 
@@ -148,7 +201,7 @@ export function PatientRecordPage({ id }: { id: string }) {
           )}
         </div>
 
-        {can.clinical && (
+        {can.clinical && tab === 'summary' && (
           <aside className="cl-aside">
             <HistoryCard kind="conditions" patientId={p.id} rows={rec.conditions ?? []} onChange={merge} />
             <HistoryCard kind="medications" patientId={p.id} rows={rec.medications ?? []} onChange={merge} />
@@ -171,7 +224,7 @@ export function PatientRecordPage({ id }: { id: string }) {
 
       {editing && <PatientForm patient={p} onClose={() => setEditing(false)} onSaved={np => { setEditing(false); merge({ patient: np }); toast(t.saved); }} />}
       {composer && (
-        <VisitComposer patient={p} mode={composer.mode} visit={composer.visit} onClose={() => setComposer(null)}
+        <VisitComposer patient={p} mode={composer.mode} visit={composer.visit} lastRx={latestRx} onClose={() => setComposer(null)}
           onSaved={(r, paperData) => { setComposer(null); toast(r.sendError ? t.ph.sendFailed : r.prescription?.sent ? t.ph.sentToast : t.saved); void load(); if (paperData) print(paperData); }} />
       )}
       {sending && (
@@ -200,7 +253,7 @@ function VCell({ label, v, unit }: { label: string; v: string | number | null; u
   return <div><small>{label}</small><b>{v ?? '—'}{v != null && unit && <i>{unit}</i>}</b></div>;
 }
 
-function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid, onSend }: { v: Visit; rx?: Prescription; canEdit: boolean; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void; onSend: (rx: Prescription) => void }) {
+function VisitCard({ v, rx, canEdit, collapsed, onToggle, onEdit, onPrint, onVoid, onSend }: { v: Visit; rx?: Prescription; canEdit: boolean; collapsed?: boolean; onToggle?: () => void; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void; onSend: (rx: Prescription) => void }) {
   const { t, l, can } = usePanel();
   const vt = v.vitals;
   const vit: { label: string; value: string; unit: string; high?: boolean }[] = [];
@@ -218,10 +271,21 @@ function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid, onSend }: { v: Vis
         <span className="cl-visit-doc cl-num">{time(v.visitAt, l)}</span>
         {v.doctorName && <span className="cl-visit-doc"><Icon name="stethoscope" size={14} />{v.doctorName}</span>}
         {v.edited && <span className="cl-badge cl-badge-grey">{t.edited}</span>}
-        {canEdit && <button className="cl-btn cl-btn-quiet cl-btn-sm" style={{ marginInlineStart: 'auto' }} onClick={onEdit}><Icon name="edit" size={15} />{t.edit}</button>}
+        <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 4 }}>
+          {canEdit && !collapsed && <button className="cl-btn cl-btn-quiet cl-btn-sm" onClick={onEdit}><Icon name="edit" size={15} />{t.edit}</button>}
+          {onToggle && <button className="cl-btn cl-btn-ghost cl-btn-sm" onClick={onToggle} aria-expanded={!collapsed}>{collapsed ? t.ux.showMore : t.ux.showLess}</button>}
+        </span>
       </header>
       <div className="cl-visit-body">
         {v.diagnosis && <div className="cl-dx"><small>{t.sections.diagnosis}</small><span>{v.diagnosis}</span></div>}
+        {collapsed && (
+          <div className="cl-visit-peek">
+            {!v.diagnosis && v.complaint && <span>{v.complaint}</span>}
+            {rx && <span className="cl-badge cl-badge-grey">℞ {rx.items.length}</span>}
+          </div>
+        )}
+      </div>
+      {!collapsed && <div className="cl-visit-body cl-visit-rest">
         {vit.length > 0 && (
           <div className="cl-vitals">
             {vit.map(x => <span key={x.label} className="cl-vital" data-flag={x.high ? 'high' : undefined}>{x.label} <b className="cl-num">{x.value}</b>{x.unit}</span>)}
@@ -234,7 +298,7 @@ function VisitCard({ v, rx, canEdit, onEdit, onPrint, onVoid, onSend }: { v: Vis
             <Icon name="calendar" size={16} />{t.followUp}: <b>{dateLong(v.followUp + 'T12:00:00', l)}</b>
           </div>
         )}
-      </div>
+      </div>}
     </article>
   );
 }

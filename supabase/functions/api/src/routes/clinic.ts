@@ -591,6 +591,18 @@ export function clinicPanelRoutes(app: Hono<Env>) {
       });
     }));
 
+  // The doctor downloaded the whole file as a PDF (made in the browser from the record above): written to the activity log.
+  route(app, "POST", "/clinic/patients/:id/export", permission("ClinicClinicalRead"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt) return err(c, "NOT_FOUND", 404);
+        await activity(tx, await actor(c, tx), "patient_export", pt.id);
+        return c.body(null, 204);
+      });
+    }));
+
   route(app, "PATCH", "/clinic/patients/:id", permission("ClinicPatientsWrite"), (c) =>
     guarded(c, async () => {
       const { clinicId } = clinicOf(c);

@@ -76,7 +76,7 @@ export function SendPicker({ list, value, onChange, allowNone = true, exclude }:
 
 /** Sending a prescription that is already written (or sending it elsewhere). */
 export function SendSheet({ patientId, rx, onClose, onSent }: { patientId: string; rx: Prescription; onClose: () => void; onSent: (p: Prescription) => void }) {
-  const { t } = usePanel();
+  const { t, busy: busyScreen } = usePanel();
   const list = useLinkedPharmacies();
   const waitingAt = rx.sent?.status === 'sent' ? rx.sent.pharmacyId : undefined;
   const [v, setV] = useState<SendChoice>({ pharmacyId: '', consent: false });
@@ -86,7 +86,7 @@ export function SendSheet({ patientId, rx, onClose, onSent }: { patientId: strin
     const b = sendBody(v);
     if (!b) { setErr(t.ph.errors.consent); return; }
     setBusy(true); setErr(null);
-    try { onSent((await C.sendRx(patientId, rx.id, b)).prescription); } catch (e) { setErr(sendFailure(t, e)); } finally { setBusy(false); }
+    try { onSent((await busyScreen(t.ux.busySend, () => C.sendRx(patientId, rx.id, b))).prescription); } catch (e) { setErr(sendFailure(t, e)); } finally { setBusy(false); }
   }
   return (
     <Sheet small title={t.ph.sendTitle} sub={rx.items.map(i => i.drug).join(' · ')} onClose={onClose}

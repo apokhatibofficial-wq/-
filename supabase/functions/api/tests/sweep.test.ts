@@ -69,6 +69,7 @@ const Expected: Record<string, string> = {
   "DELETE /clinic/patients/{id}/medications/{item}": "ClinicClinicalWrite",
   "POST /clinic/patients/{id}/visits": "ClinicClinicalWrite",
   "PATCH /clinic/patients/{id}/visits/{visit}": "ClinicClinicalWrite",
+  "POST /clinic/patients/{id}/export": "ClinicClinicalRead",
   "POST /clinic/patients/{id}/prescriptions": "ClinicClinicalWrite",
   "POST /clinic/patients/{id}/prescriptions/{rx}/void": "ClinicClinicalWrite",
   "GET /clinic/drugs": "ClinicClinicalWrite",
@@ -166,7 +167,7 @@ const auditCount = async () => (await ownerSql<{ n: number }[]>`SELECT count(*):
 test("Acceptance 25: every endpoint declares who may call it; only the reviewed public ones are open", async () => {
   await TestApi.create();
   const eps = endpoints();
-  assertEquals(eps.length, 129);
+  assertEquals(eps.length, 130);
   for (const e of eps) {
     const isPublic = Public.includes(key(e));
     assert(isPublic || e.rule !== "anonymous", `${key(e)} has no access rule`);
@@ -188,7 +189,7 @@ test("Acceptance 2: without signing in, every non-public endpoint answers 401 an
     assertEquals(r.status, 401, `${key(e)} answered ${r.status} without a session`);
     n++;
   }
-  assertEquals(n, 113);
+  assertEquals(n, 114);
   // The scheduler's endpoint wants its own secret.
   assertEquals((await call(anon, endpoints().find((e) => e.rule === "jobs")!)).status, 403);
   assertEquals(await auditCount(), before);

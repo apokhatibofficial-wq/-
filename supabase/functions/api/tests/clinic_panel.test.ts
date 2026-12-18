@@ -210,9 +210,12 @@ test("Clinic panel: the medical record — allergies, history, medicines, visits
   assertEquals(ov.body.counts.patients, 1);
   assertEquals(ov.body.counts.visitsToday, 1);
   assertEquals(ov.body.today[0].fullName, "مريض تجريبي");
+  // Downloading the whole file as a PDF is logged; reception (no clinical access) may not.
+  assertEquals((await d.send("POST", `/clinic/patients/${pid}/export`, {})).status, 204);
+  assertEquals((await reception.client.send("POST", `/clinic/patients/${pid}/export`, {})).status, 403);
   const act = await manager.get("/clinic/activity");
   const actions = act.body.activity.map((x: any) => x.action);
-  for (const a of ["patient_create", "patient_open", "visit_create", "visit_edit", "prescription_create", "prescription_void", "allergies_add", "allergies_remove"]) {
+  for (const a of ["patient_create", "patient_open", "visit_create", "visit_edit", "prescription_create", "prescription_void", "allergies_add", "allergies_remove", "patient_export"]) {
     assert(actions.includes(a), a);
   }
   assert(act.body.activity.some((x: any) => x.action === "patient_open" && x.actor === "الاستقبال"));
