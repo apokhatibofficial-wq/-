@@ -17,7 +17,7 @@ import { PatientForm } from './PatientForm';
 import { Team } from './Team';
 import { Activity } from './Activity';
 import { Settings } from './Settings';
-import { usePrint, type PaperData } from './Paper';
+import { usePrint, type PaperData, type ReceiptData } from './Paper';
 
 export type Route =
   | { page: 'overview' } | { page: 'patients'; q?: string } | { page: 'patient'; id: string }
@@ -37,7 +37,7 @@ const pathOf = (r: Route) => (r.page === 'overview' ? '/' : r.page === 'patient'
 
 export type Panel = {
   t: CText; l: L; me: ClinicMe; setMe: (m: ClinicMe) => void;
-  go: (r: Route) => void; toast: (s: string) => void; print: (d: PaperData) => void;
+  go: (r: Route) => void; toast: (s: string) => void; print: (d: PaperData) => void; printReceipt: (d: ReceiptData) => void;
   /** Runs a major action under the clinic logo screen (shown for at least a moment so it is seen, not flashed). */
   busy: <R>(label: string, fn: () => Promise<R>) => Promise<R>;
   /** Opens the patient search (the same as Ctrl K). */
@@ -89,7 +89,7 @@ function ClinicPanel({ user, lang, setLang, booted, onSignedOut }: { user: Me; l
   const [palette, setPalette] = useState(false);
   const [creating, setCreating] = useState<{ name?: string } | null>(null);
   const [toastMsg, toast] = useToast();
-  const [print, printNode] = usePrint(t, l);
+  const [print, printReceipt, printNode] = usePrint(t, l);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const busy = useCallback(async <R,>(label: string, fn: () => Promise<R>): Promise<R> => {
     setBusyLabel(label);
@@ -153,7 +153,7 @@ function ClinicPanel({ user, lang, setLang, booted, onSignedOut }: { user: Me; l
       action={<div style={{ display: 'flex', gap: 10 }}><button className="cl-btn cl-btn-primary" onClick={load}>{t.retry}</button><button className="cl-btn cl-btn-ghost" onClick={signOut}>{t.signOut}</button></div>} />;
   }
 
-  const panel: Panel = { t, l, me, setMe, go, toast, print, busy, search: () => setPalette(true), can, newPatient: (name) => setCreating({ name }) };
+  const panel: Panel = { t, l, me, setMe, go, toast, print, printReceipt, busy, search: () => setPalette(true), can, newPatient: (name) => setCreating({ name }) };
   const nav: { key: Route['page']; icon: IconName; label: string; show: boolean }[] = [
     { key: 'overview', icon: 'home', label: t.nav.overview, show: true },
     { key: 'patients', icon: 'users', label: t.nav.patients, show: true },

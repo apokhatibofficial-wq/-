@@ -4,8 +4,8 @@
 import postgres from "postgres";
 import { Scopes, type Sql } from "../db.ts";
 import type { AppDeps } from "../http.ts";
-import { CurrentClinicSchema } from "./schema.ts";
-import { readSecret } from "./service.ts";
+import { ClinicMigrations } from "./schema.ts";
+import { accessToken, migrateClinic, readSecret } from "./service.ts";
 
 export interface ClinicDbInfo {
   clinicId: string;
@@ -44,14 +44,45 @@ const pools = new Map<string, { key: string; sql: Sql }>();
 
 /** Where the clinic's database is, from the registry (system scope: infrastructure, not the caller's data). */
 async function info(d: AppDeps, clinicId: string, requireSchema: boolean): Promise<ClinicDbInfo> {
-  return await d.db.run(Scopes.system, async (tx) => {
+  const read = () => d.db.run(Scopes.system, async (tx) => {
     const [c] = await tx<{ supabase_ref: string | null; db_host: string | null; schema_version: number }[]>`
       SELECT supabase_ref, db_host, schema_version FROM clinics WHERE id = ${clinicId}`;
-    if (!c || !c.supabase_ref || !c.db_host || (requireSchema && c.schema_version < CurrentClinicSchema)) throw new ClinicUnavailable("CLINIC_NOT_READY");
+    if (!c || !c.supabase_ref || !c.db_host) throw new ClinicUnavailable("CLINIC_NOT_READY");
     const password = await readSecret<string>(d, tx, clinicId, "db_password", false);
     if (!password) throw new ClinicUnavailable("CLINIC_NOT_READY");
-    return { clinicId, ref: c.supabase_ref, host: c.db_host, password };
+    return { i: { clinicId, ref: c.supabase_ref, host: c.db_host, password }, version: c.schema_version };
   });
+  let r = await read();
+  const current = ClinicMigrations.at(-1)!.version;
+  if (requireSchema && r.version < current) {
+    // A clinic that was set up before a new release: bring its schema up to date now (the first request after the
+    // release waits a few seconds) instead of waiting for the daily check. A brand-new clinic is set up by the owner.
+    if (r.version < 1) throw new ClinicUnavailable("CLINIC_NOT_READY");
+    await upgrade(d, clinicId, r.i.ref);
+    r = await read();
+    if (r.version < current) throw new ClinicUnavailable("CLINIC_NOT_READY");
+  }
+  return r.i;
+}
+
+const upgrading = new Map<string, Promise<void>>();
+
+/** Applies the missing schema migrations once, however many requests arrive at the same time. */
+function upgrade(d: AppDeps, clinicId: string, ref: string): Promise<void> {
+  let p = upgrading.get(clinicId);
+  if (!p) {
+    p = (async () => {
+      try {
+        await migrateClinic(d, clinicId, ref, await accessToken(d, clinicId, "supabase"));
+      } catch (e) {
+        console.warn(JSON.stringify({ level: "warn", msg: "clinic schema upgrade failed", clinic: clinicId, code: (e as { code?: string })?.code ?? null }));
+      } finally {
+        upgrading.delete(clinicId);
+      }
+    })();
+    upgrading.set(clinicId, p);
+  }
+  return p;
 }
 
 /** A pooled connection to the clinic's database, reused for as long as its address and password stay the same. */

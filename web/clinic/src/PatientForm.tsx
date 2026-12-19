@@ -17,7 +17,7 @@ export function PatientForm({ patient, initialName, onClose, onSaved }: { patien
     fullName: patient?.fullName ?? initialName ?? '', sex: (patient?.sex ?? null) as Sex | null,
     mode: (patient?.birthDate && !patient.birthDateEstimated ? 'dob' : 'age') as 'age' | 'dob',
     age: patient?.birthDate ? String(ageYears(patient.birthDate, today)) : '', birthDate: patient?.birthDate ?? '',
-    phone: patient?.phone ?? '', phone2: patient?.phone2 ?? '', nationalId: patient?.nationalId ?? '', address: patient?.address ?? '',
+    phone: patient?.phone ?? '', phone2: patient?.phone2 ?? '', nationalId: patient?.nationalId ?? '', insuranceNo: patient?.insuranceNo ?? '', address: patient?.address ?? '',
     occupation: patient?.occupation ?? '', maritalStatus: patient?.maritalStatus ?? '', bloodType: patient?.bloodType ?? '', notes: patient?.notes ?? '',
   });
   const [busy, setBusy] = useState(false);
@@ -35,7 +35,7 @@ export function PatientForm({ patient, initialName, onClose, onSaved }: { patien
       birthDate: v.mode === 'dob' ? s(v.birthDate) : unchangedAge ? patient!.birthDate : null,
       ageYears: v.mode === 'age' && !unchangedAge && v.age.trim() ? Number(v.age) : null,
       birthDateEstimated: v.mode === 'age' && !!unchangedAge ? true : undefined,
-      phone: s(v.phone), phone2: s(v.phone2), nationalId: s(v.nationalId), address: s(v.address), occupation: s(v.occupation),
+      phone: s(v.phone), phone2: s(v.phone2), nationalId: s(v.nationalId), insuranceNo: s(v.insuranceNo), address: s(v.address), occupation: s(v.occupation),
       maritalStatus: s(v.maritalStatus), bloodType: s(v.bloodType), notes: s(v.notes), force: force || undefined,
     };
     try {
@@ -130,6 +130,7 @@ export function PatientForm({ patient, initialName, onClose, onSaved }: { patien
           <Field label={t.f.address}><input className="cl-input" value={v.address} onChange={set('address')} maxLength={200} /></Field>
           <Field label={t.f.nationalId} error={bad('nationalId')}><input className="cl-input cl-num" value={v.nationalId} onChange={set('nationalId')} maxLength={40} style={{ textAlign: 'start' }} /></Field>
         </div>
+        <Field label={t.f.insuranceNo} hint={t.f.optional} error={bad('insuranceNo')}><input className="cl-input cl-num" dir="auto" value={v.insuranceNo} onChange={set('insuranceNo')} maxLength={60} style={{ textAlign: 'start', maxWidth: 360 }} /></Field>
         <Field label={t.f.notes} hint={t.f.optional}><textarea className="cl-textarea" value={v.notes} onChange={set('notes')} placeholder={t.f.notesPh} maxLength={2000} /></Field>
       </section>
     </Sheet>

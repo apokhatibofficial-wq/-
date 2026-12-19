@@ -4,8 +4,8 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
-import type { ClinicMe, PatientRecord, Prescription, Visit } from './api';
-import { ageText, bmi, dateLong, dateShort, fileNo, phoneText, time, todayLocal, type L } from './format';
+import type { ClinicMe, PatientRecord, Payment, Prescription, Visit } from './api';
+import { ageText, bmi, dateLong, dateShort, fileNo, money, phoneText, time, todayLocal, type L } from './format';
 import { sig } from './Paper';
 import type { CText } from './text';
 
@@ -109,6 +109,7 @@ function buildUnits(rec: PatientRecord, t: CText, l: L): Unit[] {
     [t.f.phone, p.phone ? phoneText(p.phone) : null],
     [t.f.phone2, p.phone2 ? phoneText(p.phone2) : null],
     [t.f.nationalId, p.nationalId],
+    [t.f.insuranceNo, p.insuranceNo],
     [t.f.marital, p.maritalStatus ? t.f[p.maritalStatus] : null],
     [t.f.occupation, p.occupation],
     [t.f.address, p.address],
@@ -159,16 +160,31 @@ function buildUnits(rec: PatientRecord, t: CText, l: L): Unit[] {
   const visits = rec.visits ?? [];
   u.push({ whole: <h2 className="cl-pdf-section">{t.ux.pdfVisits} <span>({visits.length})</span></h2>, keepNext: visits.length > 0 });
   if (visits.length === 0) u.push({ whole: <p className="cl-pdf-muted">{t.ux.pdfNone}</p> });
-  for (const v of visits) u.push(visitUnit(v, t, l));
+  const paid = new Map((rec.payments ?? []).filter(x => x.payment).map(x => [x.visitId, x.payment!]));
+  for (const v of visits) u.push(visitUnit(v, t, l, paid.get(v.id) ?? null));
 
   const rxs = rec.prescriptions ?? [];
   u.push({ whole: <h2 className="cl-pdf-section">{t.ux.pdfRx} <span>({rxs.length})</span></h2>, keepNext: rxs.length > 0 });
   if (rxs.length === 0) u.push({ whole: <p className="cl-pdf-muted">{t.ux.pdfNone}</p> });
   for (const rx of rxs) u.push(rxUnit(rx, t, l));
+
+  const tot = rec.paymentTotals;
+  if (tot && paid.size > 0) {
+    u.push({ whole: (
+      <section className="cl-pdf-box">
+        <h2 className="cl-pdf-h">{t.pay.tab}</h2>
+        <dl className="cl-pdf-dl">
+          <div><dt>{t.pay.totalFee}</dt><dd className="cl-amt">{money(tot.fee, l)}</dd></div>
+          <div><dt>{t.pay.totalPaid}</dt><dd className="cl-amt">{money(tot.paid, l)}</dd></div>
+          <div><dt>{t.pay.totalDue}</dt><dd className="cl-amt" style={tot.due > 0 ? { color: "#a3141b" } : undefined}>{money(tot.due, l)}</dd></div>
+        </dl>
+      </section>
+    ) });
+  }
   return u;
 }
 
-function visitUnit(v: Visit, t: CText, l: L): Unit {
+function visitUnit(v: Visit, t: CText, l: L, pay: Payment | null): Unit {
   const vt = v.vitals;
   const vit: string[] = [];
   if (vt.bpSys && vt.bpDia) vit.push(`${t.vitals.bp} ${vt.bpSys}/${vt.bpDia} ${t.units.bp}`);
@@ -192,10 +208,16 @@ function visitUnit(v: Visit, t: CText, l: L): Unit {
   const notes = ([[t.sections.complaint, v.complaint], [t.sections.history, v.history], [t.sections.examination, v.examination], [t.sections.plan, v.plan]] as [string, string | null][])
     .filter(([, x]) => x).map(([k, x]) => <div key={k} className="cl-pdf-note"><small>{k}</small><p>{x}</p></div>);
   const follow = v.followUp ? <div className="cl-pdf-note"><small>{t.followUp}</small><p>{dateLong(v.followUp + 'T12:00:00', l)}</p></div> : null;
+  const payLine = pay ? (
+    <div className="cl-pdf-vitals"><small>{t.pay.section}</small>
+      <span>{t.pay.fee} {money(pay.fee, l)}</span><span>{t.pay.paid} {money(pay.paid, l)}</span>
+      {pay.due > 0 && <span style={{ color: '#a3141b' }}>{t.pay.due} {money(pay.due, l)}</span>}
+    </div>
+  ) : null;
   return {
-    whole: <article className="cl-pdf-box cl-pdf-visit">{head}{dx}{vitals}{notes}{follow}</article>,
+    whole: <article className="cl-pdf-box cl-pdf-visit">{head}{dx}{vitals}{payLine}{notes}{follow}</article>,
     parts: [
-      <article key="h" className="cl-pdf-box cl-pdf-visit">{head}{dx}{vitals}</article>,
+      <article key="h" className="cl-pdf-box cl-pdf-visit">{head}{dx}{vitals}{payLine}</article>,
       ...notes.map((n, i) => <article key={i} className="cl-pdf-box cl-pdf-visit cl-pdf-cont">{n}</article>),
       ...(follow ? [<article key="f" className="cl-pdf-box cl-pdf-visit cl-pdf-cont">{follow}</article>] : []),
     ],

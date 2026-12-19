@@ -4,7 +4,7 @@ import { api } from '@medlink/shared/api';
 export type Sex = 'male' | 'female';
 export type Patient = {
   id: string; fileNo: number; fullName: string; sex: Sex | null; birthDate: string | null; birthDateEstimated: boolean;
-  phone: string | null; phone2: string | null; nationalId: string | null; address: string | null; occupation: string | null;
+  phone: string | null; phone2: string | null; nationalId: string | null; insuranceNo: string | null; address: string | null; occupation: string | null;
   maritalStatus: 'single' | 'married' | 'divorced' | 'widowed' | null; bloodType: string | null; notes: string | null;
   createdAt: string; updatedAt: string; lastVisitAt: string | null; visitCount: number; allergyCount: number;
 };
@@ -31,8 +31,15 @@ export type RxSent = {
 };
 export type ClinicPharmacy = { id: string; name: string; city: string | null; address: string | null; phone: string | null; linked: boolean };
 export type RxSend = { pharmacyId: string; consent: true };
+/** What was paid for one visit (Syrian pounds, whole amounts); due = fee - paid. */
+export type Payment = { receiptNo: number; currency: 'SYP'; fee: number; paid: number; due: number; note: string | null; updatedAt: string; updatedBy: string | null };
+/** Each visit with its payment (or null): only the date and doctor, so reception can take payment. */
+export type VisitPayment = { visitId: string; visitAt: string; doctorName: string | null; payment: Payment | null };
+export type PaymentTotals = { fee: number; paid: number; due: number };
+export type PaymentInput = { fee: number; paid: number; note: string | null };
 export type PatientRecord = {
   patient: Patient; allergies: Allergy[]; conditions?: Condition[]; medications?: Medication[]; visits?: Visit[]; prescriptions?: Prescription[];
+  payments?: VisitPayment[]; paymentTotals?: PaymentTotals;
 };
 export type PrintSettings = { printName: string; printSpecialty: string | null; printPhone: string | null; printAddress: string | null; printFooter: string | null };
 export type ClinicMe = {
@@ -55,13 +62,14 @@ export type DrugSuggestion = { drug: string; dose: string | null; frequency: str
 
 export type PatientInput = {
   fullName: string; sex: Sex | null; birthDate: string | null; ageYears: number | null; birthDateEstimated?: boolean;
-  phone: string | null; phone2: string | null; nationalId: string | null; address: string | null; occupation: string | null;
+  phone: string | null; phone2: string | null; nationalId: string | null; insuranceNo: string | null; address: string | null; occupation: string | null;
   maritalStatus: string | null; bloodType: string | null; notes: string | null; force?: boolean;
 };
 export type VisitInput = {
   complaint: string | null; history: string | null; examination: string | null; diagnosis: string | null; plan: string | null;
   vitals: Partial<Record<keyof Vitals, number | string | null>>; followUp: string | null;
   prescription?: { items: RxItem[]; notes: string | null; send?: RxSend } | null;
+  payment?: PaymentInput | null;
 };
 
 export const C = {
@@ -93,5 +101,7 @@ export const C = {
   editMember: (id: string, b: Record<string, unknown>) => api<{ member: Member }>('PATCH', `/clinic/team/${id}`, b),
   sendLink: (id: string) => api<{ emailSent: boolean }>('POST', `/clinic/team/${id}/link`, {}),
   activity: () => api<{ activity: ActivityEntry[] }>('GET', '/clinic/activity'),
+  savePayment: (id: string, visit: string, b: PaymentInput) =>
+    api<{ payments: VisitPayment[]; paymentTotals: PaymentTotals }>('PUT', `/clinic/patients/${id}/visits/${visit}/payment`, b),
   exportLog: (id: string) => api<void>('POST', `/clinic/patients/${id}/export`, {}),
 };

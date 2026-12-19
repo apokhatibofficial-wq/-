@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addDaysIso, ageText, ageYears, bmi, fileNo, initials, phoneText } from './format.ts';
+import { addDaysIso, ageText, ageYears, bmi, fileNo, initials, money, parseAmount, phoneText } from './format.ts';
 
 test('age in whole years, birthdays counted on the day', () => {
   assert.equal(ageYears('1980-06-15', '2026-06-14'), 45);
@@ -26,4 +26,17 @@ test('file numbers, initials, BMI, phone groups, dates', () => {
   assert.equal(phoneText('0944123456'), '0944 123 456');
   assert.equal(phoneText('+963955000222'), '+963 955 000 222');
   assert.equal(addDaysIso('2026-12-28', 7), '2027-01-04');
+});
+
+test('amounts: what is typed (any digits, separators) and how it is shown', () => {
+  assert.equal(parseAmount('50000'), 50000);
+  assert.equal(parseAmount('50,000'), 50000);
+  assert.equal(parseAmount('٥٠٬٠٠٠'), 50000);
+  assert.equal(parseAmount(' 1 250 '), 1250);
+  assert.equal(parseAmount(''), null);
+  assert.ok(Number.isNaN(parseAmount('12.5')));
+  assert.ok(Number.isNaN(parseAmount('-5')));
+  assert.ok(Number.isNaN(parseAmount('abc')));
+  assert.equal(money(75000, 'ar'), '75,000 ل.س');
+  assert.equal(money(75000, 'en'), 'SYP 75,000');
 });

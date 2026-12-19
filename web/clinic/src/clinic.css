@@ -598,3 +598,52 @@
 .cl-pdf-note { margin-top: 4px; }
 .cl-pdf-note p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .cl-pdf-cont { border-top-style: dashed; }
+
+/* ---------------------------------------------------------------- payments and the receipt (2026-12-19) */
+.cl-receipt-table { width: 100%; border-collapse: collapse; margin: 6mm 0 2mm; font-size: 11.5pt; }
+.cl-receipt-table th { text-align: start; font-weight: 600; color: #2f3456; padding: 3mm 0; border-bottom: 1px dotted #d5d8e6; }
+.cl-receipt-table td { text-align: end; font-weight: 700; padding: 3mm 0; border-bottom: 1px dotted #d5d8e6; }
+.cl-receipt-table tr.paid td { color: #05603a; }
+.cl-receipt-table tr.due th, .cl-receipt-table tr.due td { color: #a3141b; font-size: 13pt; border-bottom: 2px solid #101038; }
+.cl-receipt-table tr.zero th, .cl-receipt-table tr.zero td { border-bottom: 2px solid #101038; }
+.cl-receipt { min-height: 0; }
+.cl-receipt-by small { display: block; color: #61678a; font-size: 8.5pt; }
+.cl-receipt-by b { font-size: 10.5pt; }
+
+.cl-pay-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cl-money { position: relative; }
+.cl-money input { padding-inline-end: 52px; font-weight: 700; font-size: 17px; }
+.cl-money i { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); font-style: normal; color: var(--cl-muted); font-size: 13px; pointer-events: none; }
+.cl-pay-due { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 6px; background: var(--cl-green-bg); border: 1px solid var(--cl-green-line); color: #054f31; font-weight: 600; }
+.cl-pay-due[data-due='true'] { background: var(--cl-amber-bg); border-color: var(--cl-amber-line); color: #7a3306; }
+.cl-pay-due b { font-size: 18px; }
+.cl-check { display: flex; gap: 10px; align-items: center; font-size: 14.5px; cursor: pointer; }
+.cl-check input { width: 18px; height: 18px; accent-color: var(--cl-royal); }
+
+.cl-pay-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.cl-pay-totals > div { padding: 14px 16px; }
+.cl-pay-totals small { display: block; color: var(--cl-muted); font-size: 13px; }
+.cl-pay-totals b { display: block; font-size: 21px; color: var(--cl-ink); margin-top: 2px; }
+.cl-pay-totals .due b { color: var(--cl-red); }
+.cl-pay-totals .settled b { color: #05603a; }
+.cl-pay-list { list-style: none; margin: 0; padding: 0; }
+.cl-pay-list li { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--cl-line-2); flex-wrap: wrap; }
+.cl-pay-list li:first-child { border-top: 0; }
+.cl-pay-when { min-width: 0; flex: 1 1 200px; }
+.cl-pay-when b { display: block; font-size: 15px; color: var(--cl-ink); }
+.cl-pay-when small { color: var(--cl-muted); font-size: 13px; }
+.cl-pay-amounts { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--cl-muted); }
+.cl-pay-amounts b { color: var(--cl-ink); font-weight: 700; }
+.cl-pay-amounts .due b { color: var(--cl-red); }
+.cl-pay-acts { display: flex; gap: 6px; margin-inline-start: auto; }
+.cl-pay-line { display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 8px 12px; border-radius: 6px; background: var(--cl-line-2); font-size: 13.5px; color: var(--cl-muted); }
+.cl-pay-line b { color: var(--cl-ink); }
+.cl-pay-line .due b { color: var(--cl-red); }
+@media (max-width: 640px) {
+  .cl-pay-totals { grid-template-columns: 1fr; }
+  .cl-pay-acts { margin-inline-start: 0; width: 100%; }
+  .cl-pay-in { grid-template-columns: 1fr; }
+}
+.cl-section-hint { font-weight: 400; color: var(--cl-faint); font-size: 12.5px; margin-inline-start: 4px; }
+.cl-alert-btn { width: 100%; text-align: start; cursor: pointer; align-items: center; font: inherit; }
+.cl-amt { font-variant-numeric: tabular-nums; unicode-bidi: isolate; white-space: nowrap; }

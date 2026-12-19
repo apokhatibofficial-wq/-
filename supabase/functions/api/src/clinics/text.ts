@@ -30,8 +30,8 @@ export function normalizePhone(s: string): string {
   return (t.startsWith("+") ? "+" : "") + foldSearch(t).replace(/[^0-9]/g, "");
 }
 
-export function patientSearchText(p: { fullName: string; phone: string | null; phone2: string | null; nationalId: string | null; fileNo?: number }): string {
-  return [foldSearch(p.fullName), p.phone ?? "", p.phone2 ?? "", p.nationalId ? foldSearch(p.nationalId) : ""]
+export function patientSearchText(p: { fullName: string; phone: string | null; phone2: string | null; nationalId: string | null; insuranceNo?: string | null; fileNo?: number }): string {
+  return [foldSearch(p.fullName), p.phone ?? "", p.phone2 ?? "", p.nationalId ? foldSearch(p.nationalId) : "", p.insuranceNo ? foldSearch(p.insuranceNo) : ""]
     .filter((x) => x).join(" ").slice(0, 600);
 }
 

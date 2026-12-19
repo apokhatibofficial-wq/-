@@ -176,7 +176,9 @@ test("Clinic panel: the medical record — allergies, history, medicines, visits
   assertEquals(rec.body.medications[0].active, false);
   assertEquals(rec.body.patient.allergyCount, 2);
   const rrec = await reception.client.get(`/clinic/patients/${pid}`);
-  assertEquals(Object.keys(rrec.body).sort(), ["allergies", "patient"]);
+  assertEquals(Object.keys(rrec.body).sort(), ["allergies", "patient", "paymentTotals", "payments"]);
+  // Payments carry the visit date and doctor only (2026-12-19), so reception can take payment.
+  assertEquals(Object.keys(rrec.body.payments[0]).sort(), ["doctorName", "payment", "visitAt", "visitId"]);
 
   // Only the author (or the manager) corrects a visit or voids a prescription; changes are marked.
   const fix = { complaint: "صداع منذ ثلاثة أيام", diagnosis: "ارتفاع ضغط الدم", vitals: { bpSys: 158, bpDia: 98 } };

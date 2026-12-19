@@ -27,7 +27,7 @@ const ar = {
   f: {
     fullName: 'الاسم الكامل', fullNamePh: 'الاسم الثلاثي أو الرباعي', sex: 'الجنس', male: 'ذكر', female: 'أنثى',
     age: 'العمر', ageMode: 'العمر بالسنوات', dobMode: 'تاريخ الميلاد', years: 'سنة', birthDate: 'تاريخ الميلاد',
-    phone: 'الهاتف', phone2: 'هاتف آخر', nationalId: 'الرقم الوطني', address: 'العنوان', occupation: 'المهنة',
+    phone: 'الهاتف', phone2: 'هاتف آخر', nationalId: 'الرقم الوطني', insuranceNo: 'الرقم الصحي / رقم التأمين', address: 'العنوان', occupation: 'المهنة',
     marital: 'الحالة الاجتماعية', single: 'أعزب / عزباء', married: 'متزوج / متزوجة', divorced: 'مطلق / مطلقة', widowed: 'أرمل / أرملة',
     blood: 'زمرة الدم', notes: 'ملاحظات', notesPh: 'أي معلومة تفيد الفريق عن المريض', optional: 'اختياري', unknown: 'غير معروف',
   },
@@ -88,7 +88,7 @@ const ar = {
     conditions_add: 'أضاف للتاريخ المرضي', conditions_edit: 'عدّل التاريخ المرضي', conditions_remove: 'حذف من التاريخ المرضي',
     medications_add: 'أضاف دواءً دائمًا', medications_edit: 'عدّل دواءً دائمًا', medications_remove: 'حذف دواءً دائمًا',
     settings_edit: 'عدّل إعدادات الطباعة', team_invite: 'أضاف عضوًا', team_edit: 'عدّل حساب عضو',
-    prescription_send: 'أرسل وصفة إلى صيدلية', prescription_dispensed: 'صرف وصفة في الصيدلية', prescription_partial: 'صرف جزءًا من وصفة في الصيدلية', patient_export: 'نزّل الملف PDF',
+    prescription_send: 'أرسل وصفة إلى صيدلية', prescription_dispensed: 'صرف وصفة في الصيدلية', prescription_partial: 'صرف جزءًا من وصفة في الصيدلية', patient_export: 'نزّل الملف PDF', payment_add: 'سجّل دفعة زيارة', payment_edit: 'عدّل دفعة زيارة',
   } as Record<string, string>,
   support: 'دعم MEDLINK',
   // settings
@@ -121,6 +121,18 @@ const ar = {
     qFind: 'ابحث عن مريض', qFindSub: 'بالاسم أو رقم الهاتف أو رقم الملف',
     qList: 'كل المرضى', qListSub: 'قائمة ملفات العيادة كاملة',
     busyOpen: 'جارٍ فتح لوحة العيادة…', busySave: 'جارٍ الحفظ…', busySend: 'جارٍ الإرسال إلى الصيدلية…', busyPdf: 'جارٍ تجهيز ملف PDF…', busyVoid: 'جارٍ إلغاء الوصفة…',
+  },
+  // payments per visit (2026-12-19)
+  pay: {
+    tab: 'المدفوعات', section: 'الدفع', fee: 'أجرة الزيارة', paid: 'المدفوع', due: 'الباقي', note: 'ملاحظة', notePh: 'مثل: الباقي في المراجعة',
+    currency: 'ل.س', full: 'دفع كامل', none: 'لم يدفع', optional: 'اختياري: اتركه فارغًا إن لم تُحدَّد الأجرة بعد',
+    printAfter: 'اطبع إيصال الدفع بعد الحفظ', record: 'تسجيل الدفع', edit: 'تعديل الدفع', print: 'طباعة الإيصال',
+    notRecorded: 'لم يُسجَّل الدفع', sheetTitle: 'دفع الزيارة', visitOf: (d: string) => `زيارة ${d}`, saved: 'حُفظ الدفع.',
+    totalFee: 'مجموع الأجور', totalPaid: 'مجموع المدفوع', totalDue: 'الباقي على المريض', settled: 'لا يوجد مبلغ باقٍ',
+    dueAlert: 'على المريض مبلغ باقٍ', noVisits: 'لا توجد زيارات بعد. يُسجَّل الدفع لكل زيارة.', by: 'سجّله',
+    overFee: 'المدفوع أكبر من أجرة الزيارة.', feeRequired: 'أدخل أجرة الزيارة.',
+    receipt: 'إيصال دفع', receiptNo: 'رقم الإيصال', receivedFrom: 'استلمنا من', visitDate: 'تاريخ الزيارة', doctor: 'الطبيب',
+    receivedBy: 'المستلم', stamp: 'توقيع المستلم وختم العيادة', thanks: 'شكرًا لزيارتكم',
   },
   // pharmacies (stage 2)
   ph: {
@@ -172,7 +184,7 @@ const en: T = {
   f: {
     fullName: 'Full name', fullNamePh: 'First, father’s and family name', sex: 'Sex', male: 'Male', female: 'Female',
     age: 'Age', ageMode: 'Age in years', dobMode: 'Date of birth', years: 'years', birthDate: 'Date of birth',
-    phone: 'Phone', phone2: 'Other phone', nationalId: 'National ID', address: 'Address', occupation: 'Occupation',
+    phone: 'Phone', phone2: 'Other phone', nationalId: 'National ID', insuranceNo: 'Health / insurance number', address: 'Address', occupation: 'Occupation',
     marital: 'Marital status', single: 'Single', married: 'Married', divorced: 'Divorced', widowed: 'Widowed',
     blood: 'Blood type', notes: 'Notes', notesPh: 'Anything the team should know', optional: 'optional', unknown: 'Unknown',
   },
@@ -228,7 +240,7 @@ const en: T = {
     conditions_add: 'added to history', conditions_edit: 'edited history', conditions_remove: 'removed from history',
     medications_add: 'added a regular medicine', medications_edit: 'edited a regular medicine', medications_remove: 'removed a regular medicine',
     settings_edit: 'changed print settings', team_invite: 'added a member', team_edit: 'edited a member',
-    prescription_send: 'sent a prescription to a pharmacy', prescription_dispensed: 'dispensed a prescription at the pharmacy', prescription_partial: 'partly dispensed a prescription at the pharmacy', patient_export: 'downloaded the file as a PDF',
+    prescription_send: 'sent a prescription to a pharmacy', prescription_dispensed: 'dispensed a prescription at the pharmacy', prescription_partial: 'partly dispensed a prescription at the pharmacy', patient_export: 'downloaded the file as a PDF', payment_add: 'recorded a visit payment', payment_edit: 'corrected a visit payment',
   },
   support: 'MEDLINK support',
   settingsSub: 'What the printed prescription shows at the top and bottom, and your professional details.',
@@ -258,6 +270,17 @@ const en: T = {
     qFind: 'Find a patient', qFindSub: 'By name, phone number or file number',
     qList: 'All patients', qListSub: 'The clinic’s full list of files',
     busyOpen: 'Opening the clinic panel…', busySave: 'Saving…', busySend: 'Sending to the pharmacy…', busyPdf: 'Preparing the PDF…', busyVoid: 'Voiding the prescription…',
+  },
+  pay: {
+    tab: 'Payments', section: 'Payment', fee: 'Visit fee', paid: 'Paid', due: 'Balance', note: 'Note', notePh: 'e.g. rest at the follow-up',
+    currency: 'SYP', full: 'Paid in full', none: 'Nothing paid', optional: 'Optional: leave empty if the fee is not set yet',
+    printAfter: 'Print the payment receipt after saving', record: 'Record payment', edit: 'Edit payment', print: 'Print receipt',
+    notRecorded: 'Payment not recorded', sheetTitle: 'Visit payment', visitOf: (d: string) => `Visit of ${d}`, saved: 'Payment saved.',
+    totalFee: 'Total fees', totalPaid: 'Total paid', totalDue: 'Balance due', settled: 'Nothing owed',
+    dueAlert: 'The patient owes', noVisits: 'No visits yet. Payments are recorded per visit.', by: 'Recorded by',
+    overFee: 'Paid is more than the visit fee.', feeRequired: 'Enter the visit fee.',
+    receipt: 'Payment receipt', receiptNo: 'Receipt no.', receivedFrom: 'Received from', visitDate: 'Visit date', doctor: 'Doctor',
+    receivedBy: 'Received by', stamp: 'Signature and clinic stamp', thanks: 'Thank you for your visit',
   },
   ph: {
     section: 'Send to a pharmacy', none: 'Do not send: the patient takes the paper only',

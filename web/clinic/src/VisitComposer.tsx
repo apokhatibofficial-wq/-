@@ -7,6 +7,7 @@ import { Field, Sheet, failure, useDebounced } from './ui';
 import { addDaysIso, bmi, dateShort, todayLocal } from './format';
 import type { PaperData } from './Paper';
 import { SendPicker, sendBody, useLinkedPharmacies, type SendChoice } from './SendRx';
+import { PaymentFields, emptyPay, payError, payInput, type PayDraft } from './Payments';
 
 type Row = { drug: string; dose: string; frequency: string; duration: string; instructions: string };
 const emptyRow = (): Row => ({ drug: '', dose: '', frequency: '', duration: '', instructions: '' });
@@ -25,7 +26,7 @@ export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }
   /** The patient's latest prescription that was not voided: "repeat last prescription" copies its medicines. */
   lastRx?: Prescription | null;
   onClose: () => void;
-  onSaved: (r: { visit?: Visit; prescription?: Prescription | null; sendError?: string }, print: PaperData | null) => void;
+  onSaved: (r: { visit?: Visit; prescription?: Prescription | null; sendError?: string }, print: PaperData | null, printReceipt?: boolean) => void;
 }) {
   const { t, l, me, can, busy: busyScreen } = usePanel();
   const pharmacies = useLinkedPharmacies();
@@ -54,6 +55,9 @@ export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }
     if (repeatable.notes && !rxNotes) setRxNotes(repeatable.notes);
   }
   const [rxNotes, setRxNotes] = useState('');
+  const [pay, setPay] = useState<PayDraft>(emptyPay());
+  const [printReceipt, setPrintReceipt] = useState(false);
+  const takesPayment = mode === 'visit' && !visit;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ text: string; field: string | null } | null>(null);
   const set = (k: keyof typeof s) => (e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => setS({ ...s, [k]: e.target.value });
@@ -72,10 +76,13 @@ export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }
         if (rx.length === 0) { setErr({ text: t.errors.required, field: 'items.0.drug' }); return; }
         result = await busyScreen(t.ux.busySave, () => C.createRx(patient.id, { visitId: null, items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) }));
       } else {
+        const payment = takesPayment ? payInput(pay) : null;
+        if (payment && 'bad' in payment) { setErr({ text: payError(t, payment.bad), field: 'payment' }); return; }
         const body: VisitInput = {
           complaint: n(s.complaint), history: n(s.history), examination: n(s.examination), diagnosis: n(s.diagnosis), plan: n(s.plan),
           followUp: n(s.followUp), vitals: Object.fromEntries(Object.entries(vit).map(([k, v]) => [k, v.trim() ? Number(v) : null])),
           prescription: !visit && rx.length > 0 ? { items: rx, notes: n(rxNotes), ...(sendTo ? { send: sendTo } : {}) } : null,
+          ...(payment ? { payment } : {}),
         };
         result = await busyScreen(t.ux.busySave, () => (visit ? C.updateVisit(patient.id, visit.id, body) : C.createVisit(patient.id, body)));
       }
@@ -86,7 +93,7 @@ export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }
         patient, issuedAt: p.issuedAt, items: p.items, notes: p.notes,
         verify: { qrToken: p.qrToken, pickupCode: p.pickupCode },
       } : null;
-      onSaved(result, paper);
+      onSaved(result, paper, takesPayment && printReceipt && !!payInput(pay));
     } catch (e) { setErr(failure(t, e)); } finally { setBusy(false); }
   }
   const bad = (f: string) => (err?.field === f || err?.field === 'vitals.' + f ? err.text : null);
@@ -175,6 +182,13 @@ export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }
             )}
           </div>
           {rows.length > 0 && <Field label={t.rxNotes} hint={t.f.optional}><textarea className="cl-textarea" rows={2} value={rxNotes} onChange={e => setRxNotes(e.target.value)} /></Field>}
+        </section>
+      )}
+      {takesPayment && (
+        <section className="cl-section">
+          <h3 className="cl-section-title"><Icon name="file" />{t.pay.section}<small className="cl-section-hint">{t.pay.optional}</small></h3>
+          <PaymentFields value={pay} onChange={x => { setPay(x); if (err?.field === 'payment') setErr(null); }} error={err?.field === 'payment' ? err.text : null} />
+          <label className="cl-check"><input type="checkbox" checked={printReceipt} onChange={e => setPrintReceipt(e.target.checked)} disabled={!payInput(pay)} />{t.pay.printAfter}</label>
         </section>
       )}
       {(mode === 'rx' || !visit) && can.chart && hasRx && (

@@ -2,20 +2,21 @@
 // prescriptions, personal details, and the clinical summary beside it.
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@medlink/shared/api';
-import { C, type Allergy, type Condition, type Medication, type PatientRecord, type Prescription, type Visit } from './api';
+import { C, type Allergy, type Condition, type Medication, type PatientRecord, type Prescription, type Visit, type VisitPayment } from './api';
 import { usePanel } from './App';
 import { Icon } from './icons';
 import { Avatar, Confirm, Empty, Field, Skeleton, failure } from './ui';
-import { ageText, bmi, dateLong, dateShort, fileNo, phoneText, relativeDay, time, todayLocal } from './format';
+import { ageText, bmi, dateLong, dateShort, fileNo, money, phoneText, relativeDay, time, todayLocal } from './format';
+import { PayLine, PaymentSheet, PaymentsTab, receiptOf } from './Payments';
 import { PatientForm } from './PatientForm';
 import { VisitComposer } from './VisitComposer';
 import { sig, type PaperData } from './Paper';
 import { SendSheet, SentLine } from './SendRx';
 
-type Tab = 'summary' | 'timeline' | 'prescriptions' | 'profile';
+type Tab = 'summary' | 'timeline' | 'prescriptions' | 'payments' | 'profile';
 
 export function PatientRecordPage({ id }: { id: string }) {
-  const { t, l, go, can, toast, print, me, busy } = usePanel();
+  const { t, l, go, can, toast, print, printReceipt, me, busy } = usePanel();
   const [rec, setRec] = useState<PatientRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>(can.clinical ? 'summary' : 'profile');
@@ -26,10 +27,12 @@ export function PatientRecordPage({ id }: { id: string }) {
   const [voiding, setVoiding] = useState<Prescription | null>(null);
   const [sending, setSending] = useState<Prescription | null>(null);
   const [reason, setReason] = useState('');
+  const [paying, setPaying] = useState<VisitPayment | null>(null);
 
-  const load = useCallback(async () => {
-    try { setRec(await C.record(id)); } catch (e) {
+  const load = useCallback(async (): Promise<PatientRecord | null> => {
+    try { const r = await C.record(id); setRec(r); return r; } catch (e) {
       setError(e instanceof ApiError && e.status === 404 ? t.noMatch : failure(t, e).text);
+      return null;
     }
   }, [id, t]);
   useEffect(() => { void load(); }, [load]);
@@ -54,6 +57,14 @@ export function PatientRecordPage({ id }: { id: string }) {
   const nextFollow = (rec.visits ?? []).map(v => v.followUp).filter((d): d is string => !!d && d >= today).sort()[0] ?? null;
   const canEditVisit = (v: Visit) => can.chart && (v.doctorId === me.me.id || me.me.roles.includes('clinic_manager'));
   const isOpen = (v: Visit, i: number) => allOpen || i === 0 || open.has(v.id);
+  const payments = rec.payments ?? [];
+  const payTotals = rec.paymentTotals ?? { fee: 0, paid: 0, due: 0 };
+  const payByVisit = new Map(payments.map(x => [x.visitId, x]));
+  const receipt = (row: VisitPayment) => { const d = receiptOf(me, p, row); if (d) printReceipt(d); };
+  const payLine = (v: Visit) => {
+    const row = payByVisit.get(v.id);
+    return row ? <PayLine row={row} onPrint={() => receipt(row)} onEdit={can.write ? () => setPaying(row) : undefined} /> : null;
+  };
   const toggle = (id: string) => setOpen(o => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   async function downloadPdf() {
@@ -77,8 +88,8 @@ export function PatientRecordPage({ id }: { id: string }) {
   }
 
   const tabs: { k: Tab; label: string; n?: number }[] = can.clinical
-    ? [{ k: 'summary', label: t.ux.tabSummary }, { k: 'timeline', label: t.ux.tabVisits, n: rec.visits?.length }, { k: 'prescriptions', label: t.tabs.prescriptions, n: rec.prescriptions?.length }, { k: 'profile', label: t.tabs.profile }]
-    : [{ k: 'profile', label: t.tabs.profile }];
+    ? [{ k: 'summary', label: t.ux.tabSummary }, { k: 'timeline', label: t.ux.tabVisits, n: rec.visits?.length }, { k: 'prescriptions', label: t.tabs.prescriptions, n: rec.prescriptions?.length }, { k: 'payments', label: t.pay.tab }, { k: 'profile', label: t.tabs.profile }]
+    : [{ k: 'profile', label: t.tabs.profile }, { k: 'payments', label: t.pay.tab, n: payments.length }];
 
   return (
     <>
@@ -94,6 +105,7 @@ export function PatientRecordPage({ id }: { id: string }) {
             {age && <span><Icon name="calendar" size={15} />{age}</span>}
             {p.phone && <span><Icon name="phone" size={15} /><a className="cl-num" href={`tel:${p.phone}`} style={{ color: 'inherit', textDecoration: 'none' }}>{phoneText(p.phone)}</a></span>}
             {p.bloodType && <span className="cl-blood">{p.bloodType}</span>}
+            {p.insuranceNo && <span title={t.f.insuranceNo}><Icon name="shield" size={15} /><bdi className="cl-num">{p.insuranceNo}</bdi></span>}
             <span><Icon name="stethoscope" size={15} /><span className="cl-num">{p.visitCount}</span> {t.cols.visits}</span>
           </div>
         </div>
@@ -121,6 +133,12 @@ export function PatientRecordPage({ id }: { id: string }) {
 
           {tab === 'summary' && can.clinical && (
             <div className="cl-summary">
+              {payTotals.due > 0 && (
+                <button className="cl-alert cl-alert-amber cl-alert-btn" onClick={() => setTab('payments')}>
+                  <Icon name="file" size={17} />{t.pay.dueAlert}: <b className="cl-amt">{money(payTotals.due, l)}</b>
+                  <Icon name="chevron" size={16} className="cl-flip" style={{ marginInlineStart: 'auto' }} />
+                </button>
+              )}
               <div className={'cl-alert ' + (nextFollow ? 'cl-alert-blue' : 'cl-alert-grey')}>
                 <Icon name="calendar" size={17} />{t.ux.nextFollowUp}: <b>{nextFollow ? dateLong(nextFollow + 'T12:00:00', l) : t.ux.noFollowUp}</b>
               </div>
@@ -129,7 +147,7 @@ export function PatientRecordPage({ id }: { id: string }) {
               ) : (
                 <>
                   <div className="cl-sum-label">{t.ux.lastVisit}</div>
-                  <VisitCard v={lastVisit} rx={rxByVisit.get(lastVisit.id)} canEdit={canEditVisit(lastVisit)}
+                  <VisitCard v={lastVisit} rx={rxByVisit.get(lastVisit.id)} pay={payLine(lastVisit)} canEdit={canEditVisit(lastVisit)}
                     onEdit={() => setComposer({ mode: 'visit', visit: lastVisit })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} onSend={rx => setSending(rx)} />
                   {(rec.visits?.length ?? 0) > 1 && <button className="cl-btn cl-btn-ghost cl-sum-more" onClick={() => setTab('timeline')}>{t.ux.allVisits} <span className="cl-count cl-num">{rec.visits!.length}</span><Icon name="chevron" size={16} className="cl-flip" /></button>}
                 </>
@@ -159,7 +177,7 @@ export function PatientRecordPage({ id }: { id: string }) {
                   {rec.visits!.map((v, i) => (
                     <div key={v.id} className="cl-tl-item">
                       <span className="cl-tl-dot" />
-                      <VisitCard v={v} rx={rxByVisit.get(v.id)} canEdit={canEditVisit(v)} collapsed={!isOpen(v, i)} onToggle={i === 0 || allOpen ? undefined : () => toggle(v.id)}
+                      <VisitCard v={v} rx={rxByVisit.get(v.id)} pay={payLine(v)} canEdit={canEditVisit(v)} collapsed={!isOpen(v, i)} onToggle={i === 0 || allOpen ? undefined : () => toggle(v.id)}
                         onEdit={() => setComposer({ mode: 'visit', visit: v })} onPrint={rx => print(paper(rx))} onVoid={rx => setVoiding(rx)} onSend={rx => setSending(rx)} />
                     </div>
                   ))}
@@ -176,6 +194,10 @@ export function PatientRecordPage({ id }: { id: string }) {
             )
           )}
 
+          {tab === 'payments' && (
+            <PaymentsTab patient={p} rows={payments} totals={payTotals} onEdit={setPaying} onPrint={receipt} />
+          )}
+
           {tab === 'profile' && (
             <section className="cl-card">
               <header className="cl-card-head">
@@ -190,6 +212,7 @@ export function PatientRecordPage({ id }: { id: string }) {
                 <Item k={t.f.phone} v={p.phone ? phoneText(p.phone) : null} num />
                 <Item k={t.f.phone2} v={p.phone2 ? phoneText(p.phone2) : null} num />
                 <Item k={t.f.nationalId} v={p.nationalId} num />
+                <Item k={t.f.insuranceNo} v={p.insuranceNo} num />
                 <Item k={t.f.marital} v={p.maritalStatus ? t.f[p.maritalStatus] : null} />
                 <Item k={t.f.occupation} v={p.occupation} />
                 <Item k={t.f.address} v={p.address} />
@@ -225,11 +248,26 @@ export function PatientRecordPage({ id }: { id: string }) {
       {editing && <PatientForm patient={p} onClose={() => setEditing(false)} onSaved={np => { setEditing(false); merge({ patient: np }); toast(t.saved); }} />}
       {composer && (
         <VisitComposer patient={p} mode={composer.mode} visit={composer.visit} lastRx={latestRx} onClose={() => setComposer(null)}
-          onSaved={(r, paperData) => { setComposer(null); toast(r.sendError ? t.ph.sendFailed : r.prescription?.sent ? t.ph.sentToast : t.saved); void load(); if (paperData) print(paperData); }} />
+          onSaved={(r, paperData, wantReceipt) => {
+            setComposer(null); toast(r.sendError ? t.ph.sendFailed : r.prescription?.sent ? t.ph.sentToast : t.saved);
+            void load().then(nr => {
+              const row = wantReceipt && r.visit ? nr?.payments?.find(x => x.visitId === r.visit!.id) : null;
+              if (row) receipt(row);
+            });
+            if (paperData) print(paperData);
+          }} />
       )}
       {sending && (
         <SendSheet patientId={p.id} rx={sending} onClose={() => setSending(null)}
           onSent={np => { setSending(null); toast(t.ph.sentToast); setRec(r => (r ? { ...r, prescriptions: (r.prescriptions ?? []).map(x => (x.id === np.id ? np : x)) } : r)); }} />
+      )}
+      {paying && (
+        <PaymentSheet patient={p} row={paying} onClose={() => setPaying(null)}
+          onSaved={(r, andPrint) => {
+            setPaying(null); merge(r); toast(t.pay.saved);
+            const row = r.payments.find(x => x.visitId === paying.visitId);
+            if (andPrint && row) receipt(row);
+          }} />
       )}
       {voiding && (
         <Confirm title={t.void} body={t.voidConfirm} confirm={t.void} cancel={t.cancel} danger onCancel={() => { setVoiding(null); setReason(''); }} onConfirm={doVoid}>
@@ -253,7 +291,7 @@ function VCell({ label, v, unit }: { label: string; v: string | number | null; u
   return <div><small>{label}</small><b>{v ?? '—'}{v != null && unit && <i>{unit}</i>}</b></div>;
 }
 
-function VisitCard({ v, rx, canEdit, collapsed, onToggle, onEdit, onPrint, onVoid, onSend }: { v: Visit; rx?: Prescription; canEdit: boolean; collapsed?: boolean; onToggle?: () => void; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void; onSend: (rx: Prescription) => void }) {
+function VisitCard({ v, rx, pay, canEdit, collapsed, onToggle, onEdit, onPrint, onVoid, onSend }: { v: Visit; rx?: Prescription; pay?: React.ReactNode; canEdit: boolean; collapsed?: boolean; onToggle?: () => void; onEdit: () => void; onPrint: (rx: Prescription) => void; onVoid: (rx: Prescription) => void; onSend: (rx: Prescription) => void }) {
   const { t, l, can } = usePanel();
   const vt = v.vitals;
   const vit: { label: string; value: string; unit: string; high?: boolean }[] = [];
@@ -298,6 +336,7 @@ function VisitCard({ v, rx, canEdit, collapsed, onToggle, onEdit, onPrint, onVoi
             <Icon name="calendar" size={16} />{t.followUp}: <b>{dateLong(v.followUp + 'T12:00:00', l)}</b>
           </div>
         )}
+        {pay}
       </div>}
     </article>
   );

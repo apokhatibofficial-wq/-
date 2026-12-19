@@ -79,6 +79,7 @@ interface PatientRow {
   phone: string | null;
   phone2: string | null;
   national_id: string | null;
+  insurance_no: string | null;
   address: string | null;
   occupation: string | null;
   marital_status: string | null;
@@ -93,7 +94,7 @@ interface PatientRow {
 
 const patientSelect = (tx: CTx) => tx`
   SELECT p.id, p.file_no, p.full_name, p.sex, to_char(p.birth_date, 'YYYY-MM-DD') AS birth_date, p.birth_date_estimated,
-         p.phone, p.phone2, p.national_id, p.address, p.occupation, p.marital_status, p.blood_type, p.notes,
+         p.phone, p.phone2, p.national_id, p.insurance_no, p.address, p.occupation, p.marital_status, p.blood_type, p.notes,
          p.created_at, p.updated_at,
          (SELECT max(v.visit_at) FROM medlink.visits v WHERE v.patient_id = p.id) AS last_visit_at,
          (SELECT count(*) FROM medlink.visits v WHERE v.patient_id = p.id)::int AS visit_count,
@@ -110,6 +111,7 @@ const patientDto = (r: PatientRow) => ({
   phone: r.phone,
   phone2: r.phone2,
   nationalId: r.national_id,
+  insuranceNo: r.insurance_no,
   address: r.address,
   occupation: r.occupation,
   maritalStatus: r.marital_status,
@@ -145,6 +147,7 @@ function parsePatient(b: Record<string, unknown>, today: string) {
     phone: phone(b, "phone"),
     phone2: phone(b, "phone2"),
     nationalId: line(b, "nationalId", 40),
+    insuranceNo: line(b, "insuranceNo", 60),
     address: line(b, "address", 200),
     occupation: line(b, "occupation", 80),
     maritalStatus: oneOf(b, "maritalStatus", Marital),
@@ -418,6 +421,62 @@ async function historyOf(tx: CTx, patientId: string, clinical: boolean) {
   return out;
 }
 
+// ---------------------------------------------------------------- payments (2026-12-19)
+// What the patient paid for each visit, in Syrian pounds (whole amounts). Reception records payments too, so the
+// list carries only the visit's date and doctor, never its medical content.
+interface PaymentRow {
+  visit_id: string;
+  visit_at: Date;
+  doctor_name: string | null;
+  receipt_no: number | null;
+  fee: string | null;
+  paid: string | null;
+  note: string | null;
+  updated_at: Date | null;
+  updated_by_name: string | null;
+}
+
+const MaxAmount = 1_000_000_000_000;
+
+function parsePayment(b: Record<string, unknown>) {
+  const fee = num(b, "fee", 0, MaxAmount);
+  if (fee === null) throw new Invalid("fee", "REQUIRED");
+  const paid = num(b, "paid", 0, MaxAmount) ?? 0;
+  if (paid > fee) throw new Invalid("paid", "PAID_OVER_FEE");
+  return { fee, paid, note: line(b, "note", 200) };
+}
+
+async function paymentsOf(tx: CTx, patientId: string) {
+  const rows = await tx<PaymentRow[]>`
+    SELECT v.id AS visit_id, v.visit_at, v.doctor_name, vp.receipt_no, vp.fee::text, vp.paid::text, vp.note, vp.updated_at, vp.updated_by_name
+    FROM medlink.visits v LEFT JOIN medlink.visit_payments vp ON vp.visit_id = v.id
+    WHERE v.patient_id = ${patientId} ORDER BY v.visit_at DESC LIMIT 200`;
+  const payments = rows.map((r) => ({
+    visitId: r.visit_id,
+    visitAt: r.visit_at.toISOString(),
+    doctorName: r.doctor_name,
+    payment: r.receipt_no === null ? null : {
+      receiptNo: r.receipt_no, currency: "SYP", fee: Number(r.fee), paid: Number(r.paid), due: Number(r.fee) - Number(r.paid),
+      note: r.note, updatedAt: r.updated_at!.toISOString(), updatedBy: r.updated_by_name,
+    },
+  }));
+  const totals = payments.reduce((t, p) => p.payment ? { fee: t.fee + p.payment.fee, paid: t.paid + p.payment.paid, due: t.due + p.payment.due } : t,
+    { fee: 0, paid: 0, due: 0 });
+  return { payments, paymentTotals: totals };
+}
+
+async function savePayment(tx: CTx, a: Actor, patientId: string, visitId: string, v: ReturnType<typeof parsePayment>): Promise<"payment_add" | "payment_edit"> {
+  const [r] = await tx<{ inserted: boolean }[]>`
+    INSERT INTO medlink.visit_payments (visit_id, patient_id, fee, paid, note, created_by, updated_by, updated_by_name)
+    VALUES (${visitId}, ${patientId}, ${v.fee}, ${v.paid}, ${v.note}, ${a.id}, ${a.id}, ${a.name})
+    ON CONFLICT (visit_id) DO UPDATE SET fee = excluded.fee, paid = excluded.paid, note = excluded.note,
+      updated_at = now(), updated_by = excluded.updated_by, updated_by_name = excluded.updated_by_name
+    RETURNING (xmax = 0) AS inserted`;
+  const action = r.inserted ? "payment_add" : "payment_edit";
+  await activity(tx, a, action, patientId, visitId);
+  return action;
+}
+
 // ---------------------------------------------------------------- settings (what prescriptions show)
 const PrintKeys = { printName: "print_name", printSpecialty: "print_specialty", printPhone: "print_phone", printAddress: "print_address", printFooter: "print_footer" } as const;
 
@@ -560,9 +619,9 @@ export function clinicPanelRoutes(app: Hono<Env>) {
           if (dupes.length > 0) return err(c, "POSSIBLE_DUPLICATE", 409, { candidates: dupes.map(patientDto) });
         }
         const [r] = await tx<{ id: string }[]>`
-          INSERT INTO medlink.patients (full_name, sex, birth_date, birth_date_estimated, phone, phone2, national_id, address, occupation,
+          INSERT INTO medlink.patients (full_name, sex, birth_date, birth_date_estimated, phone, phone2, national_id, insurance_no, address, occupation,
                                         marital_status, blood_type, notes, search_text, created_by)
-          VALUES (${v.fullName}, ${v.sex}, ${v.birthDate}, ${v.estimated}, ${v.phone}, ${v.phone2}, ${v.nationalId}, ${v.address}, ${v.occupation},
+          VALUES (${v.fullName}, ${v.sex}, ${v.birthDate}, ${v.estimated}, ${v.phone}, ${v.phone2}, ${v.nationalId}, ${v.insuranceNo}, ${v.address}, ${v.occupation},
                   ${v.maritalStatus}, ${v.bloodType}, ${v.notes}, ${patientSearchText(v)}, ${a.id})
           RETURNING id`;
         await activity(tx, a, "patient_create", r.id);
@@ -580,7 +639,7 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         if (!pt) return err(c, "NOT_FOUND", 404);
         const a = await actor(c, tx);
         await activity(tx, a, "patient_open", pt.id);
-        const out: Record<string, unknown> = { patient: patientDto(pt), ...(await historyOf(tx, pt.id, clinical)) };
+        const out: Record<string, unknown> = { patient: patientDto(pt), ...(await historyOf(tx, pt.id, clinical)), ...(await paymentsOf(tx, pt.id)) };
         if (clinical) {
           out.visits = (await tx<VisitRow[]>`${visitSelect(tx)} WHERE patient_id = ${pt.id} ORDER BY visit_at DESC LIMIT 200`).map(visitDto);
           const rxs = await tx<RxRow[]>`${rxSelect(tx)} WHERE r.patient_id = ${pt.id} ORDER BY r.issued_at DESC LIMIT 200`;
@@ -614,7 +673,7 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         const a = await actor(c, tx);
         await tx`
           UPDATE medlink.patients SET full_name = ${v.fullName}, sex = ${v.sex}, birth_date = ${v.birthDate}, birth_date_estimated = ${v.estimated},
-                 phone = ${v.phone}, phone2 = ${v.phone2}, national_id = ${v.nationalId}, address = ${v.address}, occupation = ${v.occupation},
+                 phone = ${v.phone}, phone2 = ${v.phone2}, national_id = ${v.nationalId}, insurance_no = ${v.insuranceNo}, address = ${v.address}, occupation = ${v.occupation},
                  marital_status = ${v.maritalStatus}, blood_type = ${v.bloodType}, notes = ${v.notes},
                  search_text = ${patientSearchText(v)}, updated_at = now()
           WHERE id = ${pt.id}`;
@@ -683,6 +742,8 @@ export function clinicPanelRoutes(app: Hono<Env>) {
       const rxBody = object(b, "prescription");
       const rx = rxBody ? parseRx(rxBody) : null;
       const send = rxBody ? parseSend(rxBody) : null;
+      const payBody = object(b, "payment");
+      const pay = payBody ? parsePayment(payBody) : null;
       if (v.visitAt !== null && v.visitAt.getTime() > d.now().getTime() + 5 * 60_000) throw new Invalid("visitAt");
       if (send) await checkPharmacy(c, clinicId, send.pharmacyId);
       const out = await onClinic(d, clinicId, async (tx) => {
@@ -699,6 +760,7 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         if (rx) rxId = await insertRx(tx, a, pt.id, r.id, rx);
         await tx`UPDATE medlink.patients SET updated_at = now() WHERE id = ${pt.id}`;
         await activity(tx, a, "visit_create", pt.id, r.id);
+        if (pay) await savePayment(tx, a, pt.id, r.id, pay);
         if (rxId) await activity(tx, a, "prescription_create", pt.id, rxId);
         const [visit] = await tx<VisitRow[]>`${visitSelect(tx)} WHERE id = ${r.id}`;
         const prescription = rxId ? (await tx<RxRow[]>`${rxSelect(tx)} WHERE r.id = ${rxId}`)[0] : null;
@@ -735,6 +797,22 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         await activity(tx, a, "visit_edit", pt.id, visitId);
         const [visit] = await tx<VisitRow[]>`${visitSelect(tx)} WHERE id = ${visitId}`;
         return json(c, { visit: visitDto(visit) });
+      });
+    }));
+
+  // What the patient paid for a visit: recorded or corrected by the doctor, the manager or reception.
+  route(app, "PUT", "/clinic/patients/:id/visits/:visit/payment", permission("ClinicPatientsWrite"), (c) =>
+    guarded(c, async () => {
+      const { clinicId } = clinicOf(c);
+      const v = parsePayment(await body(c));
+      const visitId = c.req.param("visit")!;
+      return await onClinic(deps(c), clinicId, async (tx) => {
+        const pt = await onePatient(tx, c.req.param("id")!);
+        if (!pt || !isUuid(visitId)) return err(c, "NOT_FOUND", 404);
+        const [visit] = await tx`SELECT 1 FROM medlink.visits WHERE id = ${visitId} AND patient_id = ${pt.id} FOR UPDATE`;
+        if (!visit) return err(c, "NOT_FOUND", 404);
+        await savePayment(tx, await actor(c, tx), pt.id, visitId, v);
+        return json(c, await paymentsOf(tx, pt.id));
       });
     }));
 

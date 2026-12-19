@@ -103,3 +103,16 @@ export function phoneText(p: string | null): string {
   if (plus && d.length >= 11) return `+${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 9)} ${d.slice(9)}`.trim();
   return p;
 }
+
+/** A whole amount in Syrian pounds with thousands separators: 50,000 ل.س / SYP 50,000. */
+export function money(n: number, l: L): string {
+  const v = Math.round(n).toLocaleString('en');
+  return l === 'ar' ? `${v} ل.س` : `SYP ${v}`;
+}
+
+/** What a person typed as an amount (Arabic-Indic digits, separators) → a whole number, or null if empty or not one. */
+export function parseAmount(s: string): number | null {
+  const t = s.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[,،٬\s]/g, '');
+  if (!t) return null;
+  return /^\d{1,13}$/.test(t) ? Number(t) : NaN;
+}
