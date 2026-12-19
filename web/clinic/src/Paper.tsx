@@ -41,41 +41,68 @@ export function sig(i: RxItem): string {
   return [i.dose, i.frequency, i.duration].filter(Boolean).join(' — ');
 }
 
+/** The letterhead both papers share: the clinic's name, its specialty, then a ruled band (doctor, or receipt details). */
+function Letterhead({ print, children }: { print: PrintSettings; children: React.ReactNode }) {
+  return (
+    <header className="cl-paper-head">
+      <div className="cl-paper-clinic">{print.printName}</div>
+      {print.printSpecialty && <div className="cl-paper-spec">{print.printSpecialty}</div>}
+      <div className="cl-paper-band">{children}</div>
+    </header>
+  );
+}
+
+function Foot({ print, extra }: { print: PrintSettings; extra: string | null }) {
+  return (
+    <footer className="cl-paper-foot">
+      <div className="cl-paper-foot-main">
+        {print.printAddress && <span>{print.printAddress}</span>}
+        {print.printPhone && <span><span className="cl-num">{phoneText(print.printPhone)}</span></span>}
+      </div>
+      {extra && <div className="cl-paper-foot-extra">{extra}</div>}
+      <div className="cl-paper-brand">MEDLINK</div>
+    </footer>
+  );
+}
+
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
+  return <div className={'cl-paper-field' + (wide ? ' wide' : '')}><small>{label}</small><b>{children}</b></div>;
+}
+
 export function Paper({ d, t, l }: { d: PaperData; t: CText; l: L }) {
   const age = ageText(d.patient.birthDate, todayLocal(), l, d.patient.birthDateEstimated);
   return (
     <article className="cl-paper" dir={l === 'ar' ? 'rtl' : 'ltr'}>
-      <header className="cl-paper-head">
-        <div>
-          <div className="cl-paper-clinic">{d.print.printName}</div>
-          {d.print.printSpecialty && <div className="cl-paper-spec">{d.print.printSpecialty}</div>}
-        </div>
-        <div className="cl-paper-doc">
-          {d.doctorName && <b>{d.doctorName}</b>}
-          {d.doctorTitle && <div>{d.doctorTitle}</div>}
-          {d.licenseNo && <div>{t.rxLicense}: <span className="cl-num">{d.licenseNo}</span></div>}
-        </div>
-      </header>
+      <Letterhead print={d.print}>
+        {d.doctorName && <b>{d.doctorName}</b>}
+        {d.doctorTitle && <span>{d.doctorTitle}</span>}
+        {d.licenseNo && <span>{t.rxLicense} <span className="cl-num">{d.licenseNo}</span></span>}
+      </Letterhead>
       <section className="cl-paper-pt">
-        <div><small>{t.rxPatient}</small><b>{d.patient.fullName}</b></div>
-        <div><small>{t.rxAge}</small><b>{age ?? '—'}</b></div>
-        <div><small>{t.rxDate}</small><b>{dateLong(d.issuedAt, l)}</b><small>{t.rxFile} <span className="cl-num">{fileNo(d.patient.fileNo)}</span></small></div>
+        <Field label={t.rxPatient} wide>{d.patient.fullName}</Field>
+        <Field label={t.rxAge}>{age ?? '—'}</Field>
+        <Field label={t.rxDate}>{dateLong(d.issuedAt, l)}</Field>
+        <Field label={t.rxFile}><span className="cl-num">{fileNo(d.patient.fileNo)}</span></Field>
       </section>
-      <div className="cl-paper-rx">℞</div>
+      <div className="cl-paper-title"><span className="cl-paper-rx">℞</span><span className="cl-paper-title-t">{t.rxPaperTitle}</span><i /></div>
       <ol className="cl-paper-items">
         {d.items.map((i, n) => (
           <li key={n}>
+            <span className="cl-paper-n cl-num">{n + 1}.</span>
             <div>
               <div className="cl-paper-drug"><bdi>{i.drug}</bdi></div>
-              {sig(i) && <div className="cl-paper-sig">{sig(i)}</div>}
-              {i.instructions && <div className="cl-paper-sig">{i.instructions}</div>}
+              {(sig(i) || i.instructions) && (
+                <div className="cl-paper-sig">
+                  {sig(i)}{sig(i) && i.instructions && ' · '}{i.instructions && <span className="cl-paper-ins">{i.instructions}</span>}
+                </div>
+              )}
             </div>
           </li>
         ))}
       </ol>
       {d.notes && <div className="cl-paper-notes">{d.notes}</div>}
       <div className="cl-paper-sign">
-        {d.verify && (
+        {d.verify ? (
           <div className="cl-paper-verify">
             {d.verify === 'sample'
               ? <div className="cl-paper-qr cl-paper-qr-sample">QR</div>
@@ -86,14 +113,13 @@ export function Paper({ d, t, l }: { d: PaperData; t: CText; l: L }) {
               <small>{t.rxScanToCheck}</small>
             </div>
           </div>
-        )}
-        <div className="cl-paper-sigline">{t.rxSignature}</div>
+        ) : <span />}
+        <div className="cl-paper-seal">
+          <div className="cl-paper-stamp">{t.rxStamp}</div>
+          <div className="cl-paper-sigline">{t.rxSignature}</div>
+        </div>
       </div>
-      <footer className="cl-paper-foot">
-        <span>{d.print.printAddress}{d.print.printAddress && d.print.printPhone && ' · '}{d.print.printPhone && <span className="cl-num">{phoneText(d.print.printPhone)}</span>}</span>
-        {d.print.printFooter && <span>{d.print.printFooter}</span>}
-        <span className="cl-paper-brand">MEDLINK</span>
-      </footer>
+      <Foot print={d.print} extra={d.print.printFooter || null} />
     </article>
   );
 }
@@ -111,21 +137,17 @@ export function ReceiptPaper({ d, t, l }: { d: ReceiptData; t: CText; l: L }) {
   const p = d.payment;
   return (
     <article className="cl-paper cl-receipt" dir={l === 'ar' ? 'rtl' : 'ltr'}>
-      <header className="cl-paper-head">
-        <div>
-          <div className="cl-paper-clinic">{d.print.printName}</div>
-          {d.print.printSpecialty && <div className="cl-paper-spec">{d.print.printSpecialty}</div>}
-        </div>
-        <div className="cl-paper-doc">
-          <b>{t.pay.receipt}</b>
-          <div>{t.pay.receiptNo}: <span className="cl-num">{String(p.receiptNo).padStart(6, '0')}</span></div>
-          <div>{dateLong(p.updatedAt, l)}</div>
-        </div>
-      </header>
+      <Letterhead print={d.print}>
+        <b>{t.pay.receipt}</b>
+        <span>{t.pay.receiptNo} <span className="cl-num">{String(p.receiptNo).padStart(6, '0')}</span></span>
+        <span>{dateLong(p.updatedAt, l)}</span>
+      </Letterhead>
       <section className="cl-paper-pt">
-        <div><small>{t.pay.receivedFrom}</small><b>{d.patient.fullName}</b><small>{t.rxFile} <span className="cl-num">{fileNo(d.patient.fileNo)}</span></small></div>
-        <div><small>{t.pay.visitDate}</small><b>{dateLong(d.visitAt, l)}</b></div>
-        <div><small>{t.pay.doctor}</small><b>{d.doctorName ?? '—'}</b>{d.patient.insuranceNo && <small>{t.f.insuranceNo}: <bdi className="cl-num">{d.patient.insuranceNo}</bdi></small>}</div>
+        <Field label={t.pay.receivedFrom} wide>{d.patient.fullName}</Field>
+        <Field label={t.rxFile}><span className="cl-num">{fileNo(d.patient.fileNo)}</span></Field>
+        <Field label={t.pay.visitDate}>{dateLong(d.visitAt, l)}</Field>
+        <Field label={t.pay.doctor}>{d.doctorName ?? '—'}</Field>
+        {d.patient.insuranceNo && <Field label={t.f.insuranceNo} wide><bdi className="cl-num">{d.patient.insuranceNo}</bdi></Field>}
       </section>
       <table className="cl-receipt-table">
         <tbody>
@@ -136,14 +158,13 @@ export function ReceiptPaper({ d, t, l }: { d: ReceiptData; t: CText; l: L }) {
       </table>
       {p.note && <div className="cl-paper-notes">{t.pay.note}: {p.note}</div>}
       <div className="cl-paper-sign">
-        {p.updatedBy && <div className="cl-receipt-by"><small>{t.pay.receivedBy}</small><b>{p.updatedBy}</b></div>}
-        <div className="cl-paper-sigline">{t.pay.stamp}</div>
+        {p.updatedBy ? <div className="cl-receipt-by"><small>{t.pay.receivedBy}</small><b>{p.updatedBy}</b></div> : <span />}
+        <div className="cl-paper-seal">
+          <div className="cl-paper-stamp">{t.rxStamp}</div>
+          <div className="cl-paper-sigline">{t.pay.stamp}</div>
+        </div>
       </div>
-      <footer className="cl-paper-foot">
-        <span>{d.print.printAddress}{d.print.printAddress && d.print.printPhone && ' · '}{d.print.printPhone && <span className="cl-num">{phoneText(d.print.printPhone)}</span>}</span>
-        <span>{t.pay.thanks}</span>
-        <span className="cl-paper-brand">MEDLINK</span>
-      </footer>
+      <Foot print={d.print} extra={t.pay.thanks} />
     </article>
   );
 }

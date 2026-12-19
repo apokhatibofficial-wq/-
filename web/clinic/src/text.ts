@@ -65,7 +65,7 @@ const ar = {
   rxStandalone: 'وصفة جديدة', rxSave: 'حفظ الوصفة', rxSaveAndPrint: 'حفظ وطباعة',
   // print
   rxPatient: 'المريض', rxAge: 'العمر', rxDate: 'التاريخ', rxFile: 'رقم الملف', rxSignature: 'توقيع الطبيب وختمه',
-  rxLicense: 'رقم الترخيص', rxPickupCode: 'رمز الصرف', rxScanToCheck: 'امسح الرمز للتحقق من صحة الوصفة',
+  rxLicense: 'رقم الترخيص', rxPaperTitle: 'وصفة طبية', rxStamp: 'ختم العيادة', rxPickupCode: 'رمز الصرف', rxScanToCheck: 'امسح الرمز للتحقق من صحة الوصفة',
   // team
   teamSub: 'حسابات فريق العيادة. كل حساب بكلمة مرور خاصة وتحقق بخطوتين إلزامي.',
   invite: 'إضافة عضو', inviteTitle: 'إضافة عضو إلى الفريق',
@@ -219,7 +219,7 @@ const en: T = {
   freq: ['Once daily', 'Twice daily', '3 times daily', 'Every 8 hours', 'As needed', 'At bedtime'],
   rxStandalone: 'New prescription', rxSave: 'Save prescription', rxSaveAndPrint: 'Save & print',
   rxPatient: 'Patient', rxAge: 'Age', rxDate: 'Date', rxFile: 'File no.', rxSignature: 'Doctor’s signature and stamp',
-  rxLicense: 'Licence no.', rxPickupCode: 'Pickup code', rxScanToCheck: 'Scan to check this prescription',
+  rxLicense: 'Licence no.', rxPaperTitle: 'Medical prescription', rxStamp: 'Clinic stamp', rxPickupCode: 'Pickup code', rxScanToCheck: 'Scan to check this prescription',
   teamSub: 'Your clinic team’s accounts. Each has its own password and mandatory two-step sign-in.',
   invite: 'Add member', inviteTitle: 'Add a team member',
   inviteSub: 'A one-time activation link, valid for 24 hours, is emailed. The member chooses their own password and sets up an authenticator app.',
