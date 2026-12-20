@@ -2,7 +2,7 @@
 // prescriptions, personal details, and the clinical summary beside it.
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@medlink/shared/api';
-import { C, type Allergy, type Condition, type Medication, type PatientRecord, type Prescription, type Visit, type VisitPayment } from './api';
+import { C, type Allergy, type Condition, type Medication, type PatientRecord, type Prescription, type Visit, type VisitPayment, defaultPrint } from './api';
 import { usePanel } from './App';
 import { Icon } from './icons';
 import { Avatar, Confirm, Empty, Field, Skeleton, failure } from './ui';
@@ -43,11 +43,14 @@ export function PatientRecordPage({ id }: { id: string }) {
   const today = todayLocal();
   const age = ageText(p.birthDate, today, l, p.birthDateEstimated);
   const merge = (part: Partial<PatientRecord>) => setRec(r => (r ? { ...r, ...part } : r));
-  const printSettings = me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null };
+  const printSettings = me.print ?? defaultPrint(me.clinic.name);
+  const allergyNames = rec.allergies.map(a => a.substance);
+  const extraFor = (v: Visit | null) => ({ diagnosis: v?.diagnosis ?? null, weightKg: v?.vitals.weightKg ?? null, allergies: allergyNames });
   const paper = (rx: Prescription): PaperData => ({
     print: printSettings, doctorName: rx.doctorName, doctorTitle: rx.doctorTitle,
     licenseNo: rx.doctorName === me.me.displayName ? me.me.licenseNo : null,
     patient: p, issuedAt: rx.issuedAt, items: rx.items, notes: rx.notes,
+    extra: extraFor(rec.visits?.find(v => v.id === rx.visitId) ?? null),
     verify: { qrToken: rx.qrToken, pickupCode: rx.pickupCode },
   });
   const rxByVisit = new Map((rec.prescriptions ?? []).filter(r => r.visitId).map(r => [r.visitId!, r]));
@@ -254,7 +257,7 @@ export function PatientRecordPage({ id }: { id: string }) {
               const row = wantReceipt && r.visit ? nr?.payments?.find(x => x.visitId === r.visit!.id) : null;
               if (row) receipt(row);
             });
-            if (paperData) print(paperData);
+            if (paperData) print({ ...paperData, extra: { diagnosis: paperData.extra?.diagnosis ?? null, weightKg: paperData.extra?.weightKg ?? null, allergies: allergyNames } });
           }} />
       )}
       {sending && (

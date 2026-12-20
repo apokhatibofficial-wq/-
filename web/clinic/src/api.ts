@@ -41,7 +41,17 @@ export type PatientRecord = {
   patient: Patient; allergies: Allergy[]; conditions?: Condition[]; medications?: Medication[]; visits?: Visit[]; prescriptions?: Prescription[];
   payments?: VisitPayment[]; paymentTotals?: PaymentTotals;
 };
-export type PrintSettings = { printName: string; printSpecialty: string | null; printPhone: string | null; printAddress: string | null; printFooter: string | null };
+/** What the doctor may show in the prescription's patient table next to the insurance number (two, chosen in the settings). */
+export const PrintFieldChoices = ['date', 'fileNo', 'phone', 'bloodType', 'diagnosis', 'weight', 'allergies'] as const;
+export type PrintField = typeof PrintFieldChoices[number];
+export type PrintSettings = {
+  printName: string; printSpecialty: string | null; printPhone: string | null; printAddress: string | null; printFooter: string | null;
+  printFields?: PrintField[];
+  /** The clinic's logo (white, transparent PNG) in place of the cross on the letterhead. */
+  printLogo?: string | null;
+};
+export const defaultPrint = (clinicName: string): PrintSettings =>
+  ({ printName: clinicName, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null, printFields: ['date', 'fileNo'], printLogo: null });
 export type ClinicMe = {
   clinic: { id: string; name: string; ready: boolean; reason?: string };
   me: { id: string; email: string; displayName: string; roles: string[]; title: string | null; licenseNo: string | null };

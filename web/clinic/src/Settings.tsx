@@ -1,24 +1,39 @@
 // The prescription letterhead (manager) with a live preview, and everyone's own professional details.
 import { useEffect, useState } from 'react';
-import { C, type ClinicPharmacy, type PrintSettings } from './api';
+import { C, PrintFieldChoices, type ClinicPharmacy, type PrintField, type PrintSettings, defaultPrint } from './api';
 import { usePanel } from './App';
 import { Icon } from './icons';
 import { Field, failure } from './ui';
 import { Paper } from './Paper';
+import { whiteLogo } from './logo';
 
 export function Settings() {
   const { t, l, me, setMe, can, toast, busy: busyScreen } = usePanel();
-  const [ps, setPs] = useState<PrintSettings>(me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null });
+  const [ps, setPs] = useState<PrintSettings>(me.print ?? defaultPrint(me.clinic.name));
   const [prof, setProf] = useState({ displayName: me.me.displayName, title: me.me.title ?? '', licenseNo: me.me.licenseNo ?? '' });
   const [busy, setBusy] = useState<'print' | 'profile' | null>(null);
+  const [logoMsg, setLogoMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function pickLogo(file: File | undefined) {
+    if (!file) return;
+    const r = await whiteLogo(file);
+    if ('ok' in r) { setPs(x => ({ ...x, printLogo: r.ok })); setLogoMsg({ ok: true, text: t.logo.ready }); return; }
+    const m = { type: t.logo.errType, background: t.logo.errBackground, empty: t.logo.errEmpty, read: t.logo.errRead };
+    setLogoMsg({ ok: false, text: m[r.error] });
+  }
   const [err, setErr] = useState<{ text: string; field: string | null } | null>(null);
   useEffect(() => { C.settings().then(r => setPs(r.print)).catch(() => undefined); }, []);
   const n = (x: string | null) => (x && x.trim() ? x.trim() : null);
+  const fields: PrintField[] = ps.printFields ?? ['date', 'fileNo'];
+  const setField = (i: 0 | 1, v: string) => {
+    const next: string[] = [fields[0] ?? '', fields[1] ?? ''];
+    next[i] = v;
+    setPs({ ...ps, printFields: next.filter((x, j) => x && next.indexOf(x) === j) as PrintField[] });
+  };
 
   async function savePrint() {
     setBusy('print'); setErr(null);
     try {
-      const r = await busyScreen(t.ux.busySave, () => C.saveSettings({ printName: ps.printName.trim(), printSpecialty: n(ps.printSpecialty), printPhone: n(ps.printPhone), printAddress: n(ps.printAddress), printFooter: n(ps.printFooter) }));
+      const r = await busyScreen(t.ux.busySave, () => C.saveSettings({ printName: ps.printName.trim(), printSpecialty: n(ps.printSpecialty), printPhone: n(ps.printPhone), printAddress: n(ps.printAddress), printFooter: n(ps.printFooter), printFields: fields, printLogo: ps.printLogo ?? null }));
       setPs(r.print); setMe({ ...me, print: r.print }); toast(t.saved);
     } catch (e) { setErr(failure(t, e)); } finally { setBusy(null); }
   }
@@ -48,6 +63,33 @@ export function Settings() {
                   <Field label={t.pAddress} hint={t.f.optional}><input className="cl-input" value={ps.printAddress ?? ''} onChange={set('printAddress')} maxLength={200} /></Field>
                 </div>
                 <Field label={t.pFooter} hint={t.f.optional}><input className="cl-input" value={ps.printFooter ?? ''} onChange={set('printFooter')} placeholder={t.pFooterPh} maxLength={300} /></Field>
+                <div>
+                  <div className="cl-label" style={{ fontWeight: 600 }}>{t.pf.title}</div>
+                  <p className="cl-sub" style={{ margin: '4px 0 8px' }}>{t.pf.hint}</p>
+                  <div className="cl-grid cl-grid-2">
+                    {([0, 1] as const).map(i => (
+                      <Field key={i} label={t.pf.box(i + 1)}>
+                        <select className="cl-input" value={fields[i] ?? ''} onChange={e => setField(i, e.target.value)}>
+                          <option value="">{t.pf.none}</option>
+                          {PrintFieldChoices.filter(c => c === fields[i] || !fields.includes(c)).map(c => <option key={c} value={c}>{t.pf[c]}</option>)}
+                        </select>
+                      </Field>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <div className="cl-label" style={{ fontWeight: 600 }}>{t.logo.title}</div>
+                  <p className="cl-sub" style={{ margin: '4px 0 8px' }}>{t.logo.hint}</p>
+                  <div className="cl-logo-row">
+                    <div className="cl-logo-tile"><img src={ps.printLogo ?? '/assets/rx/cross.png'} alt="" /></div>
+                    <label className="cl-btn cl-btn-ghost" style={{ cursor: 'pointer' }}>
+                      <Icon name="plus" size={16} />{ps.printLogo ? t.logo.change : t.logo.upload}
+                      <input type="file" accept="image/png,image/webp,image/svg+xml" hidden onChange={e => { void pickLogo(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                    {ps.printLogo && <button type="button" className="cl-btn cl-btn-ghost" onClick={() => { setPs({ ...ps, printLogo: null }); setLogoMsg(null); }}>{t.logo.remove}</button>}
+                  </div>
+                  {(logoMsg || bad('printLogo')) && <p style={{ margin: '8px 0 0', fontSize: 13, color: logoMsg?.ok ? 'var(--cl-green, #05603a)' : 'var(--cl-red)' }}>{bad('printLogo') ?? logoMsg?.text}</p>}
+                </div>
                 <div><button className="cl-btn cl-btn-primary" disabled={busy !== null || !ps.printName.trim()} onClick={savePrint}><Icon name="check" />{busy === 'print' ? t.saving : t.save}</button></div>
               </div>
             </section>
@@ -71,8 +113,9 @@ export function Settings() {
           <div className="cl-paper-preview">
             <div style={{ zoom: 0.78 }}>
               <Paper t={t} l={l} d={{
-                print: { ...ps, printName: ps.printName || me.clinic.name }, doctorName: prof.displayName, doctorTitle: n(prof.title), licenseNo: n(prof.licenseNo),
-                patient: { fullName: l === 'ar' ? 'اسم المريض' : 'Patient name', birthDate: null, birthDateEstimated: false, fileNo: 1 },
+                print: { ...ps, printName: ps.printName || me.clinic.name, printFields: fields }, doctorName: prof.displayName, doctorTitle: n(prof.title), licenseNo: n(prof.licenseNo),
+                patient: { fullName: l === 'ar' ? 'اسم المريض' : 'Patient name', birthDate: null, birthDateEstimated: false, fileNo: 1, sex: 'male', insuranceNo: null, phone: null, bloodType: null },
+                extra: { diagnosis: null, weightKg: null, allergies: [] },
                 issuedAt: new Date().toISOString(),
                 items: [{ drug: 'Amoxicillin 500 mg', dose: l === 'ar' ? 'كبسولة' : '1 capsule', frequency: t.freq[2], duration: l === 'ar' ? '7 أيام' : '7 days', instructions: null }],
                 notes: null, verify: 'sample',

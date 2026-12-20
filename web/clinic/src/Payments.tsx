@@ -2,7 +2,7 @@
 // numbered receipt printed like a prescription. Reception takes payments too, so nothing here shows a visit's
 // medical content: only its date and doctor.
 import { useState } from 'react';
-import { C, type Patient, type PaymentInput, type PaymentTotals, type VisitPayment } from './api';
+import { C, type Patient, type PaymentInput, type PaymentTotals, type VisitPayment, defaultPrint } from './api';
 import { usePanel } from './App';
 import { Icon } from './icons';
 import { Empty, Field, Sheet, failure } from './ui';
@@ -165,7 +165,7 @@ export function PayLine({ row, onEdit, onPrint }: { row: VisitPayment; onEdit?: 
 export function receiptOf(me: ReturnType<typeof usePanel>['me'], patient: Patient, row: VisitPayment): ReceiptData | null {
   if (!row.payment) return null;
   return {
-    print: me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null },
+    print: me.print ?? defaultPrint(me.clinic.name),
     patient, visitAt: row.visitAt, doctorName: row.doctorName, payment: row.payment,
   };
 }

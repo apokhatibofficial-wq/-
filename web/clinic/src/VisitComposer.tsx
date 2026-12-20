@@ -1,6 +1,6 @@
 // Writing a visit (complaint → diagnosis → plan, vitals, follow-up) with its prescription, or a prescription alone.
 import { useEffect, useRef, useState } from 'react';
-import { C, type DrugSuggestion, type Patient, type Prescription, type RxItem, type Visit, type VisitInput, type Vitals } from './api';
+import { C, type DrugSuggestion, type Patient, type Prescription, type RxItem, type Visit, type VisitInput, type Vitals, defaultPrint } from './api';
 import { usePanel } from './App';
 import { Icon, type IconName } from './icons';
 import { Field, Sheet, failure, useDebounced } from './ui';
@@ -88,9 +88,10 @@ export function VisitComposer({ patient, visit, mode, lastRx, onClose, onSaved }
       }
       const p = result.prescription ?? null;
       const paper: PaperData | null = print && p ? {
-        print: me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null },
+        print: me.print ?? defaultPrint(me.clinic.name),
         doctorName: p.doctorName ?? me.me.displayName, doctorTitle: p.doctorTitle ?? me.me.title, licenseNo: me.me.licenseNo,
         patient, issuedAt: p.issuedAt, items: p.items, notes: p.notes,
+        extra: { diagnosis: result.visit?.diagnosis ?? null, weightKg: result.visit?.vitals.weightKg ?? null, allergies: [] },
         verify: { qrToken: p.qrToken, pickupCode: p.pickupCode },
       } : null;
       onSaved(result, paper, takesPayment && printReceipt && !!payInput(pay));

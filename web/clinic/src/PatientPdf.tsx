@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import type { ClinicMe, PatientRecord, Payment, Prescription, Visit } from './api';
+import { defaultPrint } from './api';
 import { ageText, bmi, dateLong, dateShort, fileNo, money, phoneText, time, todayLocal, type L } from './format';
 import { sig } from './Paper';
 import type { CText } from './text';
@@ -19,7 +20,7 @@ type Unit = { whole: ReactNode; parts?: ReactNode[]; keepNext?: boolean };
 export async function downloadPatientPdf(rec: PatientRecord, me: ClinicMe, t: CText, l: L): Promise<void> {
   const { toCanvas } = await import('html-to-image');
   const dir = l === 'ar' ? 'rtl' : 'ltr';
-  const print = me.print ?? { printName: me.clinic.name, printSpecialty: null, printPhone: null, printAddress: null, printFooter: null };
+  const print = me.print ?? defaultPrint(me.clinic.name);
   const units = buildUnits(rec, t, l);
   const head = <PageHead rec={rec} t={t} l={l} printName={print.printName} specialty={print.printSpecialty} />;
   const foot = (n: number, of: number) => <PageFoot t={t} l={l} n={n} of={of} address={print.printAddress} phone={print.printPhone} />;

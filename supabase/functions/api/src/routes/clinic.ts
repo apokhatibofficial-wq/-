@@ -480,6 +480,16 @@ async function savePayment(tx: CTx, a: Actor, patientId: string, visitId: string
 // ---------------------------------------------------------------- settings (what prescriptions show)
 const PrintKeys = { printName: "print_name", printSpecialty: "print_specialty", printPhone: "print_phone", printAddress: "print_address", printFooter: "print_footer" } as const;
 
+/** What the doctor may show in the patient box next to the insurance number (two of these, chosen once in the settings). */
+export const PrintFieldChoices = ["date", "fileNo", "phone", "bloodType", "diagnosis", "weight", "allergies"] as const;
+type PrintField = typeof PrintFieldChoices[number];
+const DefaultPrintFields: PrintField[] = ["date", "fileNo"];
+
+function printFieldsOf(v: string | undefined): PrintField[] {
+  if (v === undefined) return DefaultPrintFields;
+  return v.split(",").filter((x): x is PrintField => (PrintFieldChoices as readonly string[]).includes(x)).slice(0, 2);
+}
+
 async function printSettings(tx: CTx, clinicName: string) {
   const rows = await tx<{ key: string; value: string }[]>`SELECT key, value FROM medlink.meta WHERE key LIKE 'print\\_%'`;
   const m = new Map(rows.map((r) => [r.key, r.value]));
@@ -489,7 +499,42 @@ async function printSettings(tx: CTx, clinicName: string) {
     printPhone: m.get("print_phone") ?? null,
     printAddress: m.get("print_address") ?? null,
     printFooter: m.get("print_footer") ?? null,
+    printFields: printFieldsOf(m.get("print_fields")),
+    printLogo: m.get("print_logo") ?? null,
   };
+}
+
+/** The clinic's own logo, printed in white on the prescription's letterhead: a small transparent PNG (the panel whitens it). */
+const MaxLogoBytes = 64 * 1024;
+const PngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+function printLogoInput(b: Record<string, unknown>): string | null | undefined {
+  const v = b.printLogo;
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  const prefix = "data:image/png;base64,";
+  if (typeof v !== "string" || !v.startsWith(prefix)) throw new Invalid("printLogo");
+  const data = v.slice(prefix.length);
+  if (data.length === 0 || data.length > Math.ceil(MaxLogoBytes / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) throw new Invalid("printLogo");
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+  } catch {
+    throw new Invalid("printLogo");
+  }
+  // A PNG whose first chunk is IHDR with an alpha channel (colour type 4 or 6): the background must be transparent.
+  const ihdr = bytes.length > 33 && PngSignature.every((x, i) => bytes[i] === x) &&
+    String.fromCharCode(bytes[12], bytes[13], bytes[14], bytes[15]) === "IHDR";
+  if (!ihdr || bytes.length > MaxLogoBytes || (bytes[25] !== 6 && bytes[25] !== 4)) throw new Invalid("printLogo");
+  return v;
+}
+
+/** printFields: up to two distinct choices; absent keeps what is saved. */
+function printFieldsInput(b: Record<string, unknown>): string | undefined {
+  const v = b.printFields;
+  if (v === undefined) return undefined;
+  if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) throw new Invalid("printFields");
+  if (v.length > 2 || new Set(v).size !== v.length || v.some((x) => !(PrintFieldChoices as readonly string[]).includes(x))) throw new Invalid("printFields");
+  return v.join(",");
 }
 
 async function clinicName(c: Ctx, clinicId: string): Promise<string> {
@@ -964,6 +1009,8 @@ export function clinicPanelRoutes(app: Hono<Env>) {
         printAddress: line(b, "printAddress", 200),
         printFooter: line(b, "printFooter", 300),
       };
+      const fields = printFieldsInput(b);
+      const logo = printLogoInput(b);
       const name = await clinicName(c, clinicId);
       return await onClinic(deps(c), clinicId, async (tx) => {
         const a = await actor(c, tx);
@@ -972,6 +1019,15 @@ export function clinicPanelRoutes(app: Hono<Env>) {
           if (value === null) await tx`DELETE FROM medlink.meta WHERE key = ${key}`;
           else await tx`INSERT INTO medlink.meta (key, value) VALUES (${key}, ${value})
                         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`;
+        }
+        if (logo === null) await tx`DELETE FROM medlink.meta WHERE key = 'print_logo'`;
+        else if (logo !== undefined) {
+          await tx`INSERT INTO medlink.meta (key, value) VALUES ('print_logo', ${logo})
+                   ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`;
+        }
+        if (fields !== undefined) {
+          await tx`INSERT INTO medlink.meta (key, value) VALUES ('print_fields', ${fields})
+                   ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`;
         }
         await activity(tx, a, "settings_edit", null);
         return json(c, { print: await printSettings(tx, name) });

@@ -123,6 +123,18 @@ const ar = {
     busyOpen: 'جارٍ فتح لوحة العيادة…', busySave: 'جارٍ الحفظ…', busySend: 'جارٍ الإرسال إلى الصيدلية…', busyPdf: 'جارٍ تجهيز ملف PDF…', busyVoid: 'جارٍ إلغاء الوصفة…',
   },
   // payments per visit (2026-12-19)
+  logo: {
+    title: 'شعار العيادة على الوصفة', hint: 'يظهر مكان إشارة الصليب في الترويسة. ارفع صورة PNG بخلفية شفافة، ويتحوّل الشعار إلى الأبيض تلقائيًا.',
+    upload: 'رفع شعار', change: 'تغيير الشعار', remove: 'إزالة الشعار', ready: 'حوّلنا الشعار إلى الأبيض. اضغط «حفظ» لاعتماده.',
+    errType: 'اختر صورة PNG أو WebP أو SVG.', errBackground: 'للصورة خلفية. ارفع نسخة PNG بخلفية شفافة.', errEmpty: 'الصورة فارغة.', errRead: 'تعذّرت قراءة الصورة.',
+  },
+  pf: {
+    title: 'معلومات إضافية على الوصفة', hint: 'تظهر في جدول بيانات المريض بجانب رقم التأمين الصحي. اختر معلومتين على الأكثر.',
+    box: (n: number) => `المعلومة ${n}`, none: 'لا شيء',
+    insurance: 'رقم التأمين الصحي', gender: 'الجنس', name: 'اسم المريض', age: 'العمر',
+    date: 'التاريخ', fileNo: 'رقم الملف', phone: 'الهاتف', bloodType: 'فصيلة الدم', diagnosis: 'التشخيص', weight: 'الوزن', allergies: 'الحساسية',
+    noAllergies: 'لا يوجد', kg: 'كغ', doctor: 'الطبيب', signature: 'التوقيع', page: (a: number, b: number) => `صفحة ${a} من ${b}`,
+  },
   pay: {
     tab: 'المدفوعات', section: 'الدفع', fee: 'أجرة الزيارة', paid: 'المدفوع', due: 'الباقي', note: 'ملاحظة', notePh: 'مثل: الباقي في المراجعة',
     currency: 'ل.س', full: 'دفع كامل', none: 'لم يدفع', optional: 'اختياري: اتركه فارغًا إن لم تُحدَّد الأجرة بعد',
@@ -270,6 +282,18 @@ const en: T = {
     qFind: 'Find a patient', qFindSub: 'By name, phone number or file number',
     qList: 'All patients', qListSub: 'The clinic’s full list of files',
     busyOpen: 'Opening the clinic panel…', busySave: 'Saving…', busySend: 'Sending to the pharmacy…', busyPdf: 'Preparing the PDF…', busyVoid: 'Voiding the prescription…',
+  },
+  logo: {
+    title: 'Clinic logo on the prescription', hint: 'Shown in place of the cross on the letterhead. Upload a PNG with a transparent background; it is turned white automatically.',
+    upload: 'Upload logo', change: 'Change logo', remove: 'Remove logo', ready: 'The logo was turned white. Press “Save” to use it.',
+    errType: 'Choose a PNG, WebP or SVG image.', errBackground: 'The image has a background. Upload a PNG with a transparent background.', errEmpty: 'The image is empty.', errRead: 'The image could not be read.',
+  },
+  pf: {
+    title: 'Extra details on the prescription', hint: 'Shown in the patient table next to the health insurance number. Choose up to two.',
+    box: (n: number) => `Detail ${n}`, none: 'Nothing',
+    insurance: 'Health insurance no.', gender: 'Gender', name: 'Patient name', age: 'Age',
+    date: 'Date', fileNo: 'File no.', phone: 'Phone', bloodType: 'Blood type', diagnosis: 'Diagnosis', weight: 'Weight', allergies: 'Allergies',
+    noAllergies: 'None', kg: 'kg', doctor: 'Doctor', signature: 'Signature', page: (a: number, b: number) => `Page ${a} of ${b}`,
   },
   pay: {
     tab: 'Payments', section: 'Payment', fee: 'Visit fee', paid: 'Paid', due: 'Balance', note: 'Note', notePh: 'e.g. rest at the follow-up',

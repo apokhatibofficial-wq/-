@@ -48,7 +48,32 @@ test("Clinic panel: the company invites the manager, who signs in with 2FA on th
   // Print settings.
   const s = await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printSpecialty: "طب الأسرة", printPhone: "011 222 3333", printAddress: "دمشق - المزة", printFooter: "" });
   assertEquals(s.status, 200, JSON.stringify(s.body));
-  assertEquals(s.body.print, { printName: "عيادة الشفاء", printSpecialty: "طب الأسرة", printPhone: "011 222 3333", printAddress: "دمشق - المزة", printFooter: null });
+  assertEquals(s.body.print, { printName: "عيادة الشفاء", printSpecialty: "طب الأسرة", printPhone: "011 222 3333", printAddress: "دمشق - المزة", printFooter: null, printFields: ["date", "fileNo"], printLogo: null });
+  // The two patient-box fields: chosen once, any two distinct choices; a settings save without them keeps them.
+  const pf = await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printFields: ["allergies", "weight"] });
+  assertEquals(pf.body.print.printFields, ["allergies", "weight"]);
+  assertEquals((await manager.put("/clinic/settings", { printName: "عيادة الشفاء" })).body.print.printFields, ["allergies", "weight"]);
+  assertEquals((await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printFields: [] })).body.print.printFields, []);
+  for (const bad of [["date", "date"], ["date", "fileNo", "phone"], ["password"], "date"]) {
+    const r = await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printFields: bad });
+    assertEquals([r.status, r.body.field], [422, "printFields"], JSON.stringify(bad));
+  }
+  assertEquals((await doctor.client.put("/clinic/settings", { printName: "س", printFields: ["date"] })).status, 403);
+  // The clinic logo: a transparent PNG only (the panel whitens it); null removes it, absent keeps it.
+  const png = (colourType: number) => {
+    const b = new Uint8Array(60);
+    b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 16, 0, 0, 0, 16, 8, colourType]);
+    return "data:image/png;base64," + btoa(String.fromCharCode(...b));
+  };
+  const lg = await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printLogo: png(6) });
+  assertEquals([lg.status, lg.body.print.printLogo], [200, png(6)]);
+  assertEquals((await manager.put("/clinic/settings", { printName: "عيادة الشفاء" })).body.print.printLogo, png(6));
+  assertEquals((await doctor.client.get("/clinic/me")).body.print.printLogo, png(6));
+  for (const bad of [png(2), "data:image/svg+xml;base64,PHN2Zz4=", "data:image/png;base64,AAAA", "data:image/png;base64," + "A".repeat(90000), 5]) {
+    const r = await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printLogo: bad });
+    assertEquals([r.status, r.body.field], [422, "printLogo"], String(bad).slice(0, 40));
+  }
+  assertEquals((await manager.put("/clinic/settings", { printName: "عيادة الشفاء", printLogo: null })).body.print.printLogo, null);
   assertEquals((await doctor.client.get("/clinic/settings")).body.print.printName, "عيادة الشفاء");
 });
 
