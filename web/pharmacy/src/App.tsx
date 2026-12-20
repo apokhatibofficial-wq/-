@@ -12,7 +12,8 @@ import { Ph, type Entry, type PharmacyMe } from './api';
 import { PT, type PText } from './text';
 
 type View = 'waiting' | 'done';
-const PollMs = 20_000;
+// New prescriptions are checked once a minute while the page is on screen, and at once when it comes back on screen.
+const PollMs = 60_000;
 
 export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
@@ -103,7 +104,9 @@ function PharmacyPanel({ lang, setLang, onSignedOut }: { lang: Lang; setLang: (l
     setEntries(null);
     void loadInbox(view, false);
     const id = window.setInterval(() => { if (document.visibilityState === 'visible') void loadInbox(view, true); }, PollMs);
-    return () => window.clearInterval(id);
+    const back = () => { if (document.visibilityState === 'visible') void loadInbox(view, true); };
+    document.addEventListener('visibilitychange', back);
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', back); };
   }, [me, view, loadInbox]);
 
   async function scan(code: string) {
