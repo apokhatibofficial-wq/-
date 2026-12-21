@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { protect } from '../shared/src/protect';
 
 // In development the API is proxied under /api so the session cookie is same-origin.
 // In production VITE_API_URL points at https://api.medlink.website.
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), protect()],
   server: {
     port: 5174,
     proxy: {

@@ -7,6 +7,8 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
+  # Images, fonts and scripts load only on medlink.website pages: other sites cannot embed them (hotlinking).
+  Cross-Origin-Resource-Policy: same-site
   Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 # Each /rx/ address is one patient's prescription check: never indexed.
